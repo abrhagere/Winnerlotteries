@@ -16,18 +16,12 @@ Options -Indexes
 	# http://httpd.apache.org/docs/current/mod/mod_rewrite.html#rewritebase
 	# RewriteBase /
 
-	# Redirect Trailing Slashes...
+	# Redirect trailing slashes. Skip a rewritten /public path so the
+	# address bar is not sent to https://winnerloterries.com/public/.
+	RewriteCond %{REQUEST_URI} !^/public/ [NC]
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteCond %{REQUEST_URI} (.+)/$
 	RewriteRule ^ %1 [L,R=301]
-
-	# Send the live domain to https://winnerloterries.com
-	RewriteCond %{HTTP_HOST} ^www\.winnerloterries\.com$ [NC]
-	RewriteRule ^ https://winnerloterries.com%{REQUEST_URI} [L,R=301]
-
-	RewriteCond %{HTTPS} !=on
-	RewriteCond %{HTTP_HOST} ^winnerloterries\.com$ [NC]
-	RewriteRule ^ https://winnerloterries.com%{REQUEST_URI} [L,R=301]
 
 	# Checks to see if the user is attempting to access a valid file,
 	# such as an image or css document, if this isn't true it sends the
