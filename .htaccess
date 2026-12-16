@@ -1,0 +1,16 @@
+# Use this when the domain points at the project folder (cPanel public_html).
+# The browser URL stays clean. Requests are served from public/.
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+
+	RewriteRule ^(app|vendor|writable|tests)(/|$) - [F,L]
+	RewriteRule ^\.env$ - [F,L]
+
+	RewriteRule ^$ public/ [L]
+	RewriteRule ^((?!public/).*)$ public/$1 [L,NC]
+</IfModule>
+
+<FilesMatch "^\.env">
+	Require all denied
+</FilesMatch>

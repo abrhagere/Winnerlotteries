@@ -1,0 +1,1081 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/**
+ * Number patterns the desk puts on sale, and the tickets generated for them.
+ * Stored as JSON so the shop works before a MySQL database is connected.
+ */
+final class NumberShop
+{
+    public const DIGITS = [4, 5, 6, 7];
+
+    /** @var list<string> */
+    public const PRESETS = [
+        '000', '111', '222', '333', '444', '555', '666', '777', '888', '999',
+        '012', '021', '123', '321', '100', '007', '011', '091',
+        '1234', '2026', '7777', '0000', '0210',
+        '12345', '02100', '77777',
+        '123456', '021000',
+        '1234567',
+    ];
+
+    private string $dir;
+
+    public function __construct()
+    {
+        $this->dir = WRITEPATH . 'store';
+
+        if (! is_dir($this->dir)) {
+            mkdir($this->dir, 0755, true);
+        }
+
+        $this->seed();
+    }
+
+    /**
+     * Preset patterns that fit a ticket of this length.
+     *
+     * @return list<string>
+     */
+    public function presetsFor(int $digits): array
+    {
+        return array_values(array_filter(
+            self::PRESETS,
+            static fn (string $pattern): bool => strlen($pattern) <= $digits
+        ));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function openPatterns(): array
+    {
+        $numbers = $this->read('numbers');
+        $rows    = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            if (! $this->onSale($pattern)) {
+                continue;
+            }
+
+            $rows[] = $this->withCounts($pattern, $numbers);
+        }
+
+        usort($rows, static fn (array $a, array $b): int => strcmp((string) $a['deadline'], (string) $b['deadline']));
+
+        return $rows;
+    }
+
+    /**
+     * Tickets still for sale, soonest deadline first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function onSaleTickets(): array
+    {
+        $patterns = [];
+
+        foreach ($this->openPatterns() as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        $rows = [];
+
+        foreach ($this->read('numbers') as $number) {
+            if ($number['status'] !== 'available') {
+                continue;
+            }
+
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            $rows[] = $this->present($number, $pattern);
+        }
+
+        usort($rows, static function (array $a, array $b): int {
+            $byDeadline = strcmp((string) $a['deadline'], (string) $b['deadline']);
+
+            return $byDeadline !== 0 ? $byDeadline : strcmp((string) $a['number'], (string) $b['number']);
+        });
+
+        return $rows;
+    }
+
+    /**
+     * General lookup. A name or city does not match tickets. Digits match ticket numbers and the sale.
+     *
+     * @return array{q: string, digits: ?int, patterns: list<array<string, mixed>>, numbers: list<array<string, mixed>>, truncated: bool}
+     */
+    public function search(string $q, ?int $digits): array
+    {
+        $q      = mb_substr(trim($q), 0, 80);
+        $needle = mb_strtolower($q);
+        $digitsOnly = substr(preg_replace('/\D/', '', $q) ?? '', 0, 12);
+
+        if ($digits !== null && ! in_array($digits, self::DIGITS, true)) {
+            $digits = null;
+        }
+
+        $patterns = [];
+
+        foreach ($this->openPatterns() as $pattern) {
+            if ($digits !== null && (int) $pattern['digits'] !== $digits) {
+                continue;
+            }
+
+            if ($q !== '' && ! $this->offeringMatches($pattern, $needle, $digitsOnly)) {
+                continue;
+            }
+
+            $patterns[] = $pattern;
+        }
+
+        $byId    = [];
+        $matched = [];
+
+        foreach ($this->openPatterns() as $pattern) {
+            $byId[(int) $pattern['id']] = $pattern;
+        }
+
+        if ($q !== '') {
+            foreach ($this->read('numbers') as $number) {
+                $pattern = $byId[(int) $number['pattern_id']] ?? null;
+
+                if ($pattern === null) {
+                    continue;
+                }
+
+                if ($digits !== null && (int) $pattern['digits'] !== $digits) {
+                    continue;
+                }
+
+                if (! $this->ticketMatches($number, $pattern, $needle, $digitsOnly)) {
+                    continue;
+                }
+
+                $matched[] = $this->present($number, $pattern);
+            }
+        }
+
+        usort($matched, static function (array $a, array $b): int {
+            $booked = static fn (array $row): int => $row['status'] === 'available' ? 0 : 1;
+            $bySale = $booked($a) <=> $booked($b);
+
+            return $bySale !== 0 ? $bySale : strcmp((string) $a['number'], (string) $b['number']);
+        });
+
+        $truncated = count($matched) > 60;
+
+        return [
+            'q'         => $q,
+            'digits'    => $digits,
+            'patterns'  => $patterns,
+            'numbers'   => array_slice($matched, 0, 60),
+            'truncated' => $truncated,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $pattern
+     */
+    private function offeringMatches(array $pattern, string $needle, string $digitsOnly): bool
+    {
+        if ($needle !== '' && mb_stripos((string) $pattern['pattern'], $needle) !== false) {
+            return true;
+        }
+
+        if ($digitsOnly === '') {
+            return false;
+        }
+
+        foreach (['pattern', 'prize', 'price'] as $key) {
+            if (str_contains((string) $pattern[$key], $digitsOnly)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Desk lookup for posting a winner. An empty query lists tickets that have been bought.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function findTickets(string $q, int $limit = 12): array
+    {
+        $q      = mb_substr(trim($q), 0, 80);
+        $needle = mb_strtolower($q);
+        $needle = preg_replace('/^winner-/', '', $needle) ?? $needle;
+        $digits = substr(preg_replace('/\D/', '', $q) ?? '', 0, 12);
+        $patterns = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        $rows = [];
+
+        foreach ($this->read('numbers') as $number) {
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            if ($q !== '' && ! $this->deskTicketMatches($number, $pattern, $needle, $digits)) {
+                continue;
+            }
+
+            $rows[] = $this->present($number, $pattern);
+        }
+
+        if ($q === '') {
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => $row['status'] !== 'available'
+            ));
+        }
+
+        usort($rows, static function (array $a, array $b) use ($digits): int {
+            $rank = static function (array $row) use ($digits): int {
+                $exact = $digits !== '' && (string) $row['number'] === $digits ? 0 : 1;
+                $sold  = match ((string) $row['status']) {
+                    'ready'   => 0,
+                    'pending' => 1,
+                    default   => 2,
+                };
+
+                return ($exact * 10) + $sold;
+            };
+
+            $byRank = $rank($a) <=> $rank($b);
+
+            if ($byRank !== 0) {
+                return $byRank;
+            }
+
+            return strcmp((string) ($b['bought_at'] ?? ''), (string) ($a['bought_at'] ?? ''));
+        });
+
+        return array_slice($rows, 0, max(1, $limit));
+    }
+
+    /**
+     * @param array<string, mixed> $number
+     * @param array<string, mixed> $pattern
+     */
+    private function deskTicketMatches(array $number, array $pattern, string $needle, string $digits): bool
+    {
+        $ticket  = (string) $number['number'];
+        $buyer   = mb_strtolower((string) ($number['buyer_name'] ?? ''));
+        $phone   = preg_replace('/\D/', '', (string) ($number['buyer_phone'] ?? '')) ?? '';
+        $patternText = (string) $pattern['pattern'];
+
+        if ($needle !== '' && $buyer !== '' && mb_stripos($buyer, $needle) !== false) {
+            return true;
+        }
+
+        if ($digits !== '') {
+            if (str_contains($ticket, $digits) || str_contains($patternText, $digits)) {
+                return true;
+            }
+
+            if ($phone !== '' && str_contains($phone, $digits)) {
+                return true;
+            }
+        }
+
+        return $needle !== '' && mb_stripos('winner-' . $ticket, $needle) !== false;
+    }
+
+    /**
+     * @param array<string, mixed> $number
+     * @param array<string, mixed> $pattern
+     */
+    private function ticketMatches(array $number, array $pattern, string $needle, string $digitsOnly): bool
+    {
+        $ticket = (string) $number['number'];
+
+        if ($needle !== '' && mb_stripos($ticket, $needle) !== false) {
+            return true;
+        }
+
+        if ($digitsOnly !== '' && str_contains($ticket, $digitsOnly)) {
+            return true;
+        }
+
+        return $digitsOnly !== '' && (
+            str_contains((string) $pattern['prize'], $digitsOnly)
+            || str_contains((string) $pattern['price'], $digitsOnly)
+        );
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function pattern(int $id): ?array
+    {
+        foreach ($this->read('patterns') as $pattern) {
+            if ((int) $pattern['id'] === $id) {
+                return $pattern;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Pattern plus every generated ticket, for the desk and the public detail page.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function patternDetail(int $id): ?array
+    {
+        $pattern = $this->pattern($id);
+
+        if ($pattern === null) {
+            return null;
+        }
+
+        $numbers = array_values(array_filter(
+            $this->read('numbers'),
+            static fn (array $number): bool => (int) $number['pattern_id'] === $id
+        ));
+        usort($numbers, static fn (array $a, array $b): int => strcmp((string) $a['number'], (string) $b['number']));
+
+        $detail             = $this->withCounts($pattern, $numbers);
+        $detail['on_sale']  = $this->onSale($pattern);
+        $detail['numbers']  = $numbers;
+
+        return $detail;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function publicNumber(int $id): ?array
+    {
+        $number = $this->number($id);
+
+        if ($number === null) {
+            return null;
+        }
+
+        $pattern = $this->pattern((int) $number['pattern_id']);
+
+        if ($pattern === null) {
+            return null;
+        }
+
+        return $this->present($number, $pattern);
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed>|string
+     */
+    public function createPattern(array $input)
+    {
+        $duplicate = $this->findOpen((int) $input['digits'], (string) $input['pattern']);
+
+        if ($duplicate !== null) {
+            return 'Tickets with those digits are already on sale. Add more from that page.';
+        }
+
+        $id = $this->change('patterns', function (array &$rows) use ($input): int {
+            $id     = $this->nextId($rows);
+            $rows[] = [
+                'id'         => $id,
+                'digits'     => (int) $input['digits'],
+                'pattern'    => (string) $input['pattern'],
+                'prize'             => (int) $input['prize'],
+                'prize_place'       => (string) ($input['prize_place'] ?? ''),
+                'prize_description' => (string) ($input['prize_description'] ?? ''),
+                'prize_image'       => (string) ($input['prize_image'] ?? ''),
+                'price'             => (int) $input['price'],
+                'price_name' => (string) ($input['price_name'] ?? ''),
+                'deadline'   => (string) $input['deadline'],
+                'telebirr'   => (string) ($input['telebirr'] ?? ''),
+                'cbe'        => (string) ($input['cbe'] ?? ''),
+                'status'     => 'open',
+                'created_at' => date('Y-m-d H:i'),
+            ];
+
+            return $id;
+        });
+
+        if (! is_int($id)) {
+            return 'The tickets could not be saved.';
+        }
+
+        $added = $this->addNumbers($id, (int) $input['count']);
+
+        if (is_string($added) || (int) ($added['added'] ?? 0) < 1) {
+            $this->change('patterns', function (array &$rows) use ($id): bool {
+                $rows = array_values(array_filter(
+                    $rows,
+                    static fn (array $row): bool => (int) $row['id'] !== $id
+                ));
+
+                return true;
+            });
+
+            return is_string($added) ? $added : 'No tickets were generated.';
+        }
+
+        $pattern = $this->pattern($id);
+
+        if ($pattern === null) {
+            return 'The tickets could not be saved.';
+        }
+
+        $pattern['added'] = (int) $added['added'];
+
+        return $pattern;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    public function updatePattern(int $id, array $input): bool|string
+    {
+        if ($this->pattern($id) === null) {
+            return 'Those tickets are not on the desk.';
+        }
+
+        $saved = $this->change('patterns', function (array &$rows) use ($id, $input): bool {
+            $found = false;
+
+            foreach ($rows as &$row) {
+                if ((int) $row['id'] !== $id) {
+                    continue;
+                }
+
+                $row['prize']             = (int) $input['prize'];
+                $row['prize_place']       = (string) ($input['prize_place'] ?? '');
+                $row['prize_description'] = (string) ($input['prize_description'] ?? '');
+                $row['prize_image']       = (string) ($input['prize_image'] ?? '');
+                $row['price']             = (int) $input['price'];
+                $row['price_name'] = (string) ($input['price_name'] ?? '');
+                $row['deadline'] = (string) $input['deadline'];
+                $row['telebirr'] = (string) ($input['telebirr'] ?? '');
+                $row['cbe']      = (string) ($input['cbe'] ?? '');
+                $row['status']   = (string) $input['status'];
+                $found           = true;
+            }
+            unset($row);
+
+            return $found;
+        });
+
+        return $saved === true ? true : 'Those tickets are not on the desk.';
+    }
+
+    /**
+     * @return array{added: int, asked: int}|string
+     */
+    public function addNumbers(int $id, int $count)
+    {
+        $pattern = $this->pattern($id);
+
+        if ($pattern === null) {
+            return 'Those tickets are not on the desk.';
+        }
+
+        $count = max(1, min(40, $count));
+        $made  = null;
+        $error = null;
+
+        $this->change('numbers', function (array &$rows) use ($pattern, $count, &$made, &$error): bool {
+            $taken = [];
+
+            foreach ($rows as $row) {
+                $taken[(string) $row['number']] = true;
+            }
+
+            $generated = $this->generate((int) $pattern['digits'], (string) $pattern['pattern'], $count, $taken);
+
+            if (is_string($generated)) {
+                $error = $generated;
+
+                return false;
+            }
+
+            $next = $this->nextId($rows);
+
+            foreach ($generated as $number) {
+                $rows[] = [
+                    'id'           => $next,
+                    'pattern_id'   => (int) $pattern['id'],
+                    'number'       => $number,
+                    'status'       => 'available',
+                    'buyer_name'   => null,
+                    'buyer_phone'  => null,
+                    'method'       => null,
+                    'reference'    => null,
+                    'receipt'      => null,
+                    'receipt_mime' => null,
+                    'bought_at'    => null,
+                    'approved_at'  => null,
+                ];
+                $next++;
+            }
+
+            $made = $generated;
+
+            return true;
+        });
+
+        if ($error !== null) {
+            return $error;
+        }
+
+        return [
+            'added' => is_array($made) ? count($made) : 0,
+            'asked' => $count,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed>|string
+     */
+    public function purchase(int $id, array $input)
+    {
+        $result = null;
+
+        $this->change('numbers', function (array &$rows) use ($id, $input, &$result): bool {
+            foreach ($rows as &$row) {
+                if ((int) $row['id'] !== $id) {
+                    continue;
+                }
+
+                $pattern = $this->pattern((int) $row['pattern_id']);
+
+                if ($pattern === null || ! $this->onSale($pattern)) {
+                    $result = 'That number is no longer on sale.';
+
+                    return false;
+                }
+
+                if ($row['status'] !== 'available') {
+                    $result = 'That number has already been taken.';
+
+                    return false;
+                }
+
+                $manual = $input['method'] === 'manual';
+                $row['status']       = $manual ? 'pending' : 'ready';
+                $row['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
+                $row['buyer_name']   = $input['buyer_name'];
+                $row['buyer_phone']  = $input['buyer_phone'];
+                $row['method']       = $input['method'];
+                $row['reference']    = $manual ? null : ($input['reference'] ?? null);
+                $row['receipt']      = $manual ? ($input['receipt'] ?? null) : null;
+                $row['receipt_mime'] = $manual ? ($input['receipt_mime'] ?? null) : null;
+                $row['bought_at']    = date('Y-m-d H:i');
+                $row['approved_at']  = $manual ? null : date('Y-m-d H:i');
+                $result              = $this->present($row, $pattern);
+
+                return true;
+            }
+            unset($row);
+
+            $result = 'That number is not on sale.';
+
+            return false;
+        });
+
+        return $result ?? 'That number is not on sale.';
+    }
+
+    /**
+     * Tickets this customer booked, including older ones matched by phone.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forBuyer(int $customerId, string $phone): array
+    {
+        $patterns = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        $rows = [];
+
+        foreach ($this->read('numbers') as $number) {
+            if ($number['status'] === 'available') {
+                continue;
+            }
+
+            $mine = (int) ($number['customer_id'] ?? 0) === $customerId
+                || Customers::same((string) ($number['buyer_phone'] ?? ''), $phone);
+
+            if (! $mine) {
+                continue;
+            }
+
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            $rows[] = $this->present($number, $pattern);
+        }
+
+        usort($rows, static fn (array $a, array $b): int => strcmp((string) $b['bought_at'], (string) $a['bought_at']));
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function pending(): array
+    {
+        $patterns = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        $rows = [];
+
+        foreach ($this->read('numbers') as $number) {
+            if ($number['status'] !== 'pending') {
+                continue;
+            }
+
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            $rows[] = $this->present($number, $pattern);
+        }
+
+        usort($rows, static fn (array $a, array $b): int => strcmp((string) $b['bought_at'], (string) $a['bought_at']));
+
+        return $rows;
+    }
+
+    public function approve(int $id): bool
+    {
+        return $this->settle($id, true);
+    }
+
+    public function reject(int $id): bool
+    {
+        $receipt = null;
+        $ok      = $this->change('numbers', function (array &$rows) use ($id, &$receipt): bool {
+            foreach ($rows as &$row) {
+                if ((int) $row['id'] !== $id || $row['status'] !== 'pending') {
+                    continue;
+                }
+
+                $receipt             = $row['receipt'];
+                $row['status']       = 'available';
+                $row['customer_id']  = null;
+                $row['buyer_name']   = null;
+                $row['buyer_phone']  = null;
+                $row['method']       = null;
+                $row['reference']    = null;
+                $row['receipt']      = null;
+                $row['receipt_mime'] = null;
+                $row['bought_at']    = null;
+                $row['approved_at']  = null;
+
+                return true;
+            }
+            unset($row);
+
+            return false;
+        }) === true;
+
+        if ($ok && is_string($receipt) && $receipt !== '') {
+            $path = $this->receiptPath($receipt);
+
+            if ($path !== null && is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        return $ok;
+    }
+
+    public function receiptPath(string $name): ?string
+    {
+        if (! preg_match('/\A[A-Za-z0-9._-]+\z/', $name)) {
+            return null;
+        }
+
+        $path = $this->receiptDir() . DIRECTORY_SEPARATOR . $name;
+
+        return is_file($path) ? $path : null;
+    }
+
+    public function receiptDir(): string
+    {
+        $dir = WRITEPATH . 'uploads/receipts';
+
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        return $dir;
+    }
+
+    /**
+     * @return array{patterns: int, on_sale: int, pending: int, ready: int}
+     */
+    public function summary(): array
+    {
+        $openIds = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            if ($this->onSale($pattern)) {
+                $openIds[(int) $pattern['id']] = true;
+            }
+        }
+
+        $onSale  = 0;
+        $pending = 0;
+        $ready   = 0;
+
+        foreach ($this->read('numbers') as $number) {
+            if ($number['status'] === 'pending') {
+                $pending++;
+            }
+
+            if ($number['status'] === 'ready') {
+                $ready++;
+            }
+
+            if ($number['status'] === 'available' && isset($openIds[(int) $number['pattern_id']])) {
+                $onSale++;
+            }
+        }
+
+        return [
+            'patterns' => count($openIds),
+            'on_sale'  => $onSale,
+            'pending'  => $pending,
+            'ready'    => $ready,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function patterns(): array
+    {
+        $numbers = $this->read('numbers');
+        $rows    = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $row            = $this->withCounts($pattern, $numbers);
+            $row['on_sale'] = $this->onSale($pattern);
+            $rows[]         = $row;
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['id'] <=> $a['id']);
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, mixed> $pattern
+     */
+    public function onSale(array $pattern): bool
+    {
+        if (($pattern['status'] ?? '') !== 'open') {
+            return false;
+        }
+
+        $deadline = strtotime((string) ($pattern['deadline'] ?? ''));
+
+        return $deadline !== false && $deadline > time();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function number(int $id): ?array
+    {
+        foreach ($this->read('numbers') as $number) {
+            if ((int) $number['id'] === $id) {
+                return $number;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function findOpen(int $digits, string $pattern): ?array
+    {
+        foreach ($this->read('patterns') as $row) {
+            if ((int) $row['digits'] === $digits && (string) $row['pattern'] === $pattern && $row['status'] === 'open') {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    private function settle(int $id, bool $approve): bool
+    {
+        return $this->change('numbers', function (array &$rows) use ($id, $approve): bool {
+            foreach ($rows as &$row) {
+                if ((int) $row['id'] !== $id || $row['status'] !== 'pending' || $row['method'] !== 'manual') {
+                    continue;
+                }
+
+                if ($approve) {
+                    $row['status']      = 'ready';
+                    $row['approved_at'] = date('Y-m-d H:i');
+                }
+
+                return true;
+            }
+            unset($row);
+
+            return false;
+        }) === true;
+    }
+
+    /**
+     * @param array<string, true> $taken
+     *
+     * @return list<string>|string
+     */
+    private function generate(int $digits, string $pattern, int $count, array $taken)
+    {
+        $length = strlen($pattern);
+
+        if ($length < 1 || $length > $digits) {
+            return 'Those digits do not fit this ticket length.';
+        }
+
+        if ($length === $digits) {
+            if (isset($taken[$pattern])) {
+                return 'That exact number is already in the shop.';
+            }
+
+            return [$pattern];
+        }
+
+        $made     = [];
+        $attempts = 0;
+        $limit    = max(300, $count * 50);
+
+        while (count($made) < $count && $attempts < $limit) {
+            $attempts++;
+            $offset = random_int(0, $digits - $length);
+            $chars  = array_fill(0, $digits, '');
+
+            for ($i = 0; $i < $length; $i++) {
+                $chars[$offset + $i] = $pattern[$i];
+            }
+
+            for ($i = 0; $i < $digits; $i++) {
+                if ($chars[$i] === '') {
+                    $chars[$i] = (string) random_int(0, 9);
+                }
+            }
+
+            $number = implode('', $chars);
+
+            if (! str_contains($number, $pattern) || isset($taken[$number])) {
+                continue;
+            }
+
+            $taken[$number] = true;
+            $made[]         = $number;
+        }
+
+        if ($made === []) {
+            return 'No new tickets could be generated for those digits.';
+        }
+
+        return $made;
+    }
+
+    /**
+     * @param array<string, mixed> $number
+     * @param array<string, mixed> $pattern
+     *
+     * @return array<string, mixed>
+     */
+    private function present(array $number, array $pattern): array
+    {
+        return [
+            'id'           => (int) $number['id'],
+            'pattern_id'   => (int) $pattern['id'],
+            'number'       => (string) $number['number'],
+            'pattern'      => (string) $pattern['pattern'],
+            'digits'       => (int) $pattern['digits'],
+            'prize'             => (int) $pattern['prize'],
+            'prize_place'       => (string) ($pattern['prize_place'] ?? ''),
+            'prize_description' => (string) ($pattern['prize_description'] ?? ''),
+            'prize_image'       => (string) ($pattern['prize_image'] ?? ''),
+            'price'        => (int) $pattern['price'],
+            'deadline'     => (string) $pattern['deadline'],
+            'telebirr'     => (string) ($pattern['telebirr'] ?? ''),
+            'cbe'          => (string) ($pattern['cbe'] ?? ''),
+            'on_sale'      => $this->onSale($pattern),
+            'status'       => (string) $number['status'],
+            'customer_id'  => (int) ($number['customer_id'] ?? 0),
+            'buyer_name'   => $number['buyer_name'],
+            'buyer_phone'  => $number['buyer_phone'],
+            'method'       => $number['method'],
+            'reference'    => $number['reference'],
+            'receipt'      => $number['receipt'],
+            'receipt_mime' => $number['receipt_mime'],
+            'bought_at'    => $number['bought_at'],
+            'approved_at'  => $number['approved_at'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>        $pattern
+     * @param list<array<string, mixed>>  $numbers
+     *
+     * @return array<string, mixed>
+     */
+    private function withCounts(array $pattern, array $numbers): array
+    {
+        $counts = ['available' => 0, 'pending' => 0, 'ready' => 0];
+
+        foreach ($numbers as $number) {
+            if ((int) $number['pattern_id'] !== (int) $pattern['id']) {
+                continue;
+            }
+
+            $status = (string) $number['status'];
+
+            if (isset($counts[$status])) {
+                $counts[$status]++;
+            }
+        }
+
+        $pattern['available'] = $counts['available'];
+        $pattern['pending']   = $counts['pending'];
+        $pattern['ready']     = $counts['ready'];
+
+        return $pattern;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     */
+    private function nextId(array $rows): int
+    {
+        $max = 0;
+
+        foreach ($rows as $row) {
+            $max = max($max, (int) $row['id']);
+        }
+
+        return $max + 1;
+    }
+
+    private function seed(): void
+    {
+        if (! is_file($this->path('patterns'))) {
+            $this->write('patterns', []);
+        }
+
+        if (! is_file($this->path('numbers'))) {
+            $this->write('numbers', []);
+        }
+    }
+
+    private function path(string $name): string
+    {
+        return $this->dir . '/' . $name . '.json';
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function read(string $name): array
+    {
+        $path = $this->path($name);
+
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            return [];
+        }
+
+        flock($handle, LOCK_SH);
+        $raw = stream_get_contents($handle);
+        flock($handle, LOCK_UN);
+        fclose($handle);
+        $data = json_decode($raw === false ? '' : $raw, true);
+
+        return is_array($data) ? array_values($data) : [];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     */
+    private function write(string $name, array $rows): void
+    {
+        $this->change($name, static function (array &$current) use ($rows): bool {
+            $current = array_values($rows);
+
+            return true;
+        });
+    }
+
+    /**
+     * @param callable(array<int, array<string, mixed>>): (bool|int) $fn
+     */
+    private function change(string $name, callable $fn): mixed
+    {
+        $path   = $this->path($name);
+        $handle = fopen($path, 'c+b');
+
+        if ($handle === false) {
+            return null;
+        }
+
+        flock($handle, LOCK_EX);
+        $raw  = stream_get_contents($handle);
+        $data = json_decode($raw === false ? '' : $raw, true);
+        $rows = is_array($data) ? array_values($data) : [];
+        $save = $fn($rows);
+
+        if ($save !== false) {
+            rewind($handle);
+            ftruncate($handle, 0);
+            fwrite($handle, json_encode(array_values($rows), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            fflush($handle);
+        }
+
+        flock($handle, LOCK_UN);
+        fclose($handle);
+
+        return $save;
+    }
+}

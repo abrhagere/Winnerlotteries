@@ -1,0 +1,87 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/**
+ * @var RouteCollection $routes
+ */
+$routes->get('/', 'Home::index');
+$routes->get('numbers', 'Numbers::index');
+$routes->group('numbers', ['filter' => 'customer'], static function ($routes) {
+    $routes->get('pattern/(:num)', 'Numbers::pattern/$1');
+    $routes->get('(:num)/ticket', 'Numbers::ticket/$1');
+    $routes->post('(:num)/buy', 'Numbers::purchase/$1');
+    $routes->get('(:num)', 'Numbers::buy/$1');
+});
+$routes->get('account/register', 'Account::register');
+$routes->post('account/register', 'Account::sendRegister');
+$routes->get('account/login', 'Account::login');
+$routes->post('account/login', 'Account::sendLogin');
+$routes->get('account/verify', 'Account::verify');
+$routes->post('account/verify', 'Account::confirm');
+$routes->post('account/resend', 'Account::resend');
+$routes->get('account/logout', 'Account::logout');
+$routes->get('account/tickets', 'Account::tickets', ['filter' => 'customer']);
+$routes->get('account/profile', 'Account::profile', ['filter' => 'customer']);
+$routes->post('account/profile', 'Account::saveProfile', ['filter' => 'customer']);
+$routes->get('account/photo', 'Account::photo');
+$routes->get('winners', 'Winners::index');
+$routes->get('news', 'News::index');
+$routes->get('news/(:segment)', 'News::show/$1');
+$routes->get('how-to-play', 'Guide::index');
+$routes->get('favicon.ico', static fn () => redirect()->to('/favicon.svg'));
+
+$routes->get('admin/login', 'Admin\Auth::login');
+$routes->post('admin/login', 'Admin\Auth::attempt');
+$routes->get('admin/logout', 'Admin\Auth::logout');
+
+$routes->group('admin', ['filter' => 'admin'], static function ($routes) {
+    $routes->get('/', 'Admin\Dashboard::index');
+
+    $routes->get('patterns', 'Admin\Patterns::index');
+    $routes->get('patterns/create', 'Admin\Patterns::create');
+    $routes->post('patterns/save', 'Admin\Patterns::save');
+    $routes->get('patterns/(:num)', 'Admin\Patterns::edit/$1');
+    $routes->post('patterns/(:num)/update', 'Admin\Patterns::update/$1');
+    $routes->post('patterns/(:num)/more', 'Admin\Patterns::more/$1');
+
+    $routes->get('approvals', 'Admin\Approvals::index');
+    $routes->get('approvals/(:num)/receipt', 'Admin\Approvals::receipt/$1');
+    $routes->get('approvals/(:num)', 'Admin\Approvals::show/$1');
+    $routes->post('approvals/(:num)/approve', 'Admin\Approvals::approve/$1');
+    $routes->post('approvals/(:num)/reject', 'Admin\Approvals::reject/$1');
+
+    $routes->get('winners', 'Admin\Winners::index');
+    $routes->get('winners/tickets', 'Admin\Winners::tickets');
+    $routes->get('winners/create', 'Admin\Winners::create');
+    $routes->post('winners/save', 'Admin\Winners::save');
+    $routes->get('winners/(:num)', 'Admin\Winners::edit/$1');
+    $routes->post('winners/(:num)/update', 'Admin\Winners::update/$1');
+    $routes->post('winners/(:num)/delete', 'Admin\Winners::delete/$1');
+
+    $routes->get('news', 'Admin\News::index');
+    $routes->get('news/create', 'Admin\News::create');
+    $routes->post('news/save', 'Admin\News::save');
+    $routes->get('news/(:num)', 'Admin\News::edit/$1');
+    $routes->post('news/(:num)/update', 'Admin\News::update/$1');
+    $routes->post('news/(:num)/delete', 'Admin\News::delete/$1');
+
+    $routes->get('settings', 'Admin\Settings::index');
+    $routes->post('settings/prices', 'Admin\Settings::addPrice');
+    $routes->post('settings/prices/(:num)/delete', 'Admin\Settings::deletePrice/$1');
+    $routes->post('settings/prices/(:num)', 'Admin\Settings::updatePrice/$1');
+    $routes->post('settings/prizes', 'Admin\Settings::addPrize');
+    $routes->post('settings/prizes/(:num)/delete', 'Admin\Settings::deletePrize/$1');
+    $routes->post('settings/prizes/(:num)', 'Admin\Settings::updatePrize/$1');
+    $routes->post('settings/images', 'Admin\Settings::addImage');
+    $routes->post('settings/images/(:num)/delete', 'Admin\Settings::deleteImage/$1');
+    $routes->post('settings/images/(:num)', 'Admin\Settings::updateImage/$1');
+    $routes->post('settings/pay', 'Admin\Settings::savePay');
+
+    $routes->get('users', 'Admin\Users::index');
+    $routes->get('users/create', 'Admin\Users::create');
+    $routes->post('users/save', 'Admin\Users::save');
+    $routes->get('users/(:num)', 'Admin\Users::edit/$1');
+    $routes->post('users/(:num)/update', 'Admin\Users::update/$1');
+    $routes->post('users/(:num)/delete', 'Admin\Users::delete/$1');
+});

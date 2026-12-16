@@ -1,0 +1,263 @@
+<?php
+
+namespace App\Controllers\Admin;
+
+use App\Controllers\BaseController;
+use App\Services\NumberShop;
+use CodeIgniter\HTTP\ResponseInterface;
+use DateTimeImmutable;
+
+class Patterns extends BaseController
+{
+    public function index(): string
+    {
+        return view('admin/patterns/index', [
+            'title'    => 'Tickets',
+            'patterns' => service('numberShop')->patterns(),
+        ]);
+    }
+
+    public function create(): string
+    {
+        return view('admin/patterns/form', [
+            'title'   => 'New tickets',
+            'pattern' => null,
+            'presets' => NumberShop::PRESETS,
+            'prices'  => service('settings')->prices(),
+            'prizes'  => service('settings')->prizes(),
+            'pay'     => service('settings')->pay(),
+        ]);
+    }
+
+    public function save(): ResponseInterface
+    {
+        $input = $this->saleInput(true);
+
+        if (is_string($input)) {
+            return redirect()->back()->withInput()->with('errors', [$input]);
+        }
+
+        $created = service('numberShop')->createPattern($input);
+
+        if (is_string($created)) {
+            return redirect()->back()->withInput()->with('errors', [$created]);
+        }
+
+        return redirect()
+            ->to(site_url('admin/patterns/' . $created['id']))
+            ->with('ok', $this->addedMessage((int) $created['added'], (int) $input['count'], (string) $created['pattern']));
+    }
+
+    public function edit(int $id): string|ResponseInterface
+    {
+        $pattern = service('numberShop')->patternDetail($id);
+
+        if ($pattern === null) {
+            return redirect()->to(site_url('admin/patterns'))->with('errors', ['Those tickets are not on the desk.']);
+        }
+
+        return view('admin/patterns/form', [
+            'title'   => 'Tickets ' . $pattern['pattern'],
+            'pattern' => $pattern,
+            'presets' => NumberShop::PRESETS,
+            'prices'  => service('settings')->prices(),
+            'prizes'  => service('settings')->prizes(),
+            'pay'     => service('settings')->pay(),
+        ]);
+    }
+
+    public function update(int $id): ResponseInterface
+    {
+        if (service('numberShop')->pattern($id) === null) {
+            return redirect()->to(site_url('admin/patterns'))->with('errors', ['Those tickets are not on the desk.']);
+        }
+
+        $input = $this->saleInput(false);
+
+        if (is_string($input)) {
+            return redirect()->back()->withInput()->with('errors', [$input]);
+        }
+
+        $saved = service('numberShop')->updatePattern($id, $input);
+
+        if ($saved !== true) {
+            return redirect()->back()->withInput()->with('errors', [is_string($saved) ? $saved : 'Those tickets could not be saved.']);
+        }
+
+        return redirect()->to(site_url('admin/patterns/' . $id))->with('ok', 'Tickets updated.');
+    }
+
+    public function more(int $id): ResponseInterface
+    {
+        $pattern = service('numberShop')->pattern($id);
+
+        if ($pattern === null) {
+            return redirect()->to(site_url('admin/patterns'))->with('errors', ['Those tickets are not on the desk.']);
+        }
+
+        $count = (int) $this->request->getPost('count');
+
+        if ($count < 1 || $count > 40) {
+            return redirect()->back()->with('errors', ['Generate between 1 and 40 tickets.']);
+        }
+
+        $added = service('numberShop')->addNumbers($id, $count);
+
+        if (is_string($added)) {
+            return redirect()->back()->with('errors', [$added]);
+        }
+
+        return redirect()->back()->with('ok', $this->addedMessage((int) $added['added'], $count, (string) $pattern['pattern']));
+    }
+
+    /**
+     * @return array<string, mixed>|string
+     */
+    private function saleInput(bool $creating)
+    {
+        $prizeId = (int) $this->request->getPost('prize_id');
+        $won     = $prizeId > 0 ? service('settings')->prize($prizeId) : null;
+        $priceId = (int) $this->request->getPost('price_id');
+        $type    = $priceId > 0 ? service('settings')->price($priceId) : null;
+
+        if ($won === null) {
+            return 'Choose a prize. Add prizes under Settings.';
+        }
+
+        if ($type === null) {
+            return 'Choose a price type. Add types under Settings.';
+        }
+
+        $prize = (int) $won['amount'];
+
+        $price     = (int) $type['amount'];
+        $priceName = (string) $type['name'];
+
+        $deadline = $this->deadline((string) $this->request->getPost('deadline'));
+
+        if ($deadline === null) {
+            return 'Set a sale deadline that is still ahead.';
+        }
+
+        $telebirr = $this->digits((string) $this->request->getPost('telebirr'), 9, 13);
+        $cbe      = $this->digits((string) $this->request->getPost('cbe'), 5, 16);
+
+        if ($telebirr === null) {
+            return 'The Telebirr number should be 9 to 13 digits, or left empty.';
+        }
+
+        if ($cbe === null) {
+            return 'The CBE account should be 5 to 16 digits, or left empty.';
+        }
+
+        $input = [
+            'prize'             => $prize,
+            'prize_place'       => (string) $won['place_label'],
+            'prize_description' => (string) $won['description'],
+            'prize_image'       => (string) $won['file'],
+            'price'             => $price,
+            'price_name'        => $priceName,
+            'deadline' => $deadline,
+            'telebirr' => $telebirr,
+            'cbe'      => $cbe,
+        ];
+
+        if (! $creating) {
+            $status = (string) $this->request->getPost('status');
+
+            if (! in_array($status, ['open', 'closed'], true)) {
+                return 'Choose whether these tickets are open or closed.';
+            }
+
+            $input['status'] = $status;
+
+            return $input;
+        }
+
+        $digits = (int) $this->request->getPost('digits');
+
+        if (! in_array($digits, NumberShop::DIGITS, true)) {
+            return 'Choose a ticket length of 4, 5, 6, or 7 digits.';
+        }
+
+        $choice = (string) $this->request->getPost('pattern_choice');
+        $custom = preg_replace('/\D/', '', (string) $this->request->getPost('pattern_custom')) ?? '';
+        $pattern = $choice === 'custom' ? $custom : $choice;
+
+        if (! preg_match('/\A\d{1,7}\z/', $pattern)) {
+            return 'Choose the digits each ticket contains, or type digits such as 021.';
+        }
+
+        if (strlen($pattern) > $digits) {
+            return 'Those digits are longer than the ticket.';
+        }
+
+        if ($choice !== 'custom' && ! in_array($pattern, service('numberShop')->presetsFor($digits), true)) {
+            return 'Choose digits from the list, or select Other digits.';
+        }
+
+        $count = (int) $this->request->getPost('count');
+
+        if ($count < 1 || $count > 40) {
+            return 'Generate between 1 and 40 tickets.';
+        }
+
+        $input['digits']  = $digits;
+        $input['pattern'] = $pattern;
+        $input['count']   = $count;
+
+        return $input;
+    }
+
+    private function deadline(string $value): ?string
+    {
+        $value = trim($value);
+        $dt = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $value)
+            ?: DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s', $value)
+            ?: DateTimeImmutable::createFromFormat('Y-m-d H:i', $value);
+
+        if ($dt === false) {
+            return null;
+        }
+
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+            return null;
+        }
+
+        if ($dt <= new DateTimeImmutable('now')) {
+            return null;
+        }
+
+        return $dt->format('Y-m-d H:i');
+    }
+
+    private function digits(string $value, int $min, int $max): ?string
+    {
+        $digits = preg_replace('/\D/', '', $value) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (strlen($digits) < $min || strlen($digits) > $max) {
+            return null;
+        }
+
+        return $digits;
+    }
+
+    private function addedMessage(int $added, int $asked, string $pattern): string
+    {
+        $message = $added === 1
+            ? '1 ticket is on sale for ' . $pattern . '.'
+            : $added . ' tickets are on sale for ' . $pattern . '.';
+
+        if ($added < $asked) {
+            $message .= ' No further new tickets fit these digits right now.';
+        }
+
+        return $message;
+    }
+}

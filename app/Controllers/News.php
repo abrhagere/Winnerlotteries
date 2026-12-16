@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Controllers;
+
+use CodeIgniter\Exceptions\PageNotFoundException;
+
+class News extends BaseController
+{
+    public function index(): string
+    {
+        return view('news/index', [
+            'title'       => 'News',
+            'description' => 'Stories posted by the Winner Lottery desk.',
+            'news'        => service('office')->news(true),
+        ]);
+    }
+
+    public function show(string $slug): string
+    {
+        $story = service('office')->storyBySlug($slug);
+
+        if ($story === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return view('news/show', [
+            'title'       => $story['title'],
+            'description' => mb_substr((string) $story['description'], 0, 160),
+            'story'       => $story,
+        ]);
+    }
+}
