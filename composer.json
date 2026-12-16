@@ -5,7 +5,8 @@
     "type": "project",
     "require": {
         "php": "^8.1",
-        "codeigniter4/framework": "4.5.8"
+        "codeigniter4/framework": "4.5.8",
+        "laminas/laminas-escaper": "^2.13 <2.18"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",
