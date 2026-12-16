@@ -5,9 +5,15 @@
 	RewriteEngine On
 	RewriteBase /
 
-	# Do this before the rewrite into public/, or the browser address becomes /public/.
-	RewriteCond %{THE_REQUEST} \s/+public/?([^\s?]*) [NC]
-	RewriteRule ^ https://winnerloterries.com/%1 [R=301,L,NE,QSA]
+	# An internal rewrite sets this. Stop there so the rule below cannot
+	# send the browser back to /public on the next pass.
+	RewriteCond %{ENV:REDIRECT_via} =1 [OR]
+	RewriteCond %{ENV:via} =1
+	RewriteRule ^ - [END]
+
+	# Someone opened /public or /public/numbers. Send them to the real address.
+	RewriteRule ^public/?$ https://winnerloterries.com/ [R=301,L]
+	RewriteRule ^public/(.+)$ https://winnerloterries.com/$1 [R=301,L,NE,QSA]
 
 	RewriteCond %{HTTP_HOST} ^www\.winnerloterries\.com$ [NC,OR]
 	RewriteCond %{HTTPS} !=on
@@ -17,9 +23,13 @@
 	RewriteRule ^(app|vendor|writable|tests)(/|$) - [F,L]
 	RewriteRule ^\.env$ - [F,L]
 
-	# Serve the public folder without putting it in the address bar.
-	RewriteCond %{REQUEST_URI} !^/public/
-	RewriteRule ^(.*)$ public/$1 [L,NC]
+	# Real files (css, pictures). Never rewrite to the public folder itself:
+	# that folder redirect is what puts /public in the address bar.
+	RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+	RewriteRule ^(.*)$ public/$1 [E=via:1,END]
+
+	RewriteRule ^$ public/index.php [E=via:1,END]
+	RewriteRule ^(.*)$ public/index.php/$1 [E=via:1,END,QSA]
 </IfModule>
 
 <FilesMatch "^\.env">
