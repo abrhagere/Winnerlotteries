@@ -1,0 +1,59 @@
+[
+    {
+        "id": 29,
+        "pattern_id": 4,
+        "number": "0445",
+        "status": "available",
+        "buyer_name": null,
+        "buyer_phone": null,
+        "method": null,
+        "reference": null,
+        "receipt": null,
+        "receipt_mime": null,
+        "bought_at": null,
+        "approved_at": null
+    },
+    {
+        "id": 30,
+        "pattern_id": 4,
+        "number": "4459",
+        "status": "available",
+        "buyer_name": null,
+        "buyer_phone": null,
+        "method": null,
+        "reference": null,
+        "receipt": null,
+        "receipt_mime": null,
+        "bought_at": null,
+        "approved_at": null
+    },
+    {
+        "id": 31,
+        "pattern_id": 4,
+        "number": "5445",
+        "status": "available",
+        "buyer_name": null,
+        "buyer_phone": null,
+        "method": null,
+        "reference": null,
+        "receipt": null,
+        "receipt_mime": null,
+        "bought_at": null,
+        "approved_at": null
+    },
+    {
+        "id": 32,
+        "pattern_id": 4,
+        "number": "9445",
+        "status": "pending",
+        "buyer_name": "abrha gebreamlak",
+        "buyer_phone": "251949751094",
+        "method": "manual",
+        "reference": null,
+        "receipt": "1797424010_872810cc96eadfa4d09f.png",
+        "receipt_mime": "image\/png",
+        "bought_at": "2026-12-16 15:26",
+        "approved_at": null,
+        "customer_id": 1
+    }
+]

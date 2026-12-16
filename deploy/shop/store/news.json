@@ -1,0 +1,46 @@
+[
+    {
+        "id": 1,
+        "title": "Saturday jackpot is ETB 18.4 million",
+        "name": "Winner Jackpot",
+        "slug": "saturday-jackpot",
+        "description": "Draw WJ-1843 is scheduled for Saturday 19 December at 20:00. The apartment and the car remain the pictures on the prize board. Check a line here after the numbers are published.",
+        "image": "assets\/images\/prize-apartment.jpg",
+        "published": false,
+        "created_at": "2026-12-14 09:00",
+        "updated_at": "2026-12-14 09:00"
+    },
+    {
+        "id": 2,
+        "title": "How a paid ticket is recorded",
+        "name": "Desk note",
+        "slug": "paid-ticket-recorded",
+        "description": "A taken ticket stays unpaid until the desk marks it paid. Paid tickets keep the holder, the numbers, and the time of payment.",
+        "image": "",
+        "published": false,
+        "created_at": "2026-12-13 16:30",
+        "updated_at": "2026-12-13 16:30"
+    },
+    {
+        "id": 3,
+        "title": "A new picture on the board",
+        "name": "Prize board",
+        "slug": "a-new-picture-on-the-board",
+        "description": "The desk added a picture for this update. It shows on the public news page.",
+        "image": "uploads\/news\/1797254111_a5084c84fef785a778f1.png",
+        "published": false,
+        "created_at": "2026-12-14 16:15",
+        "updated_at": "2026-12-14 16:15"
+    },
+    {
+        "id": 4,
+        "title": "Winner",
+        "name": "News",
+        "slug": "winner",
+        "description": "Stories  StoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStoriesStories",
+        "image": "uploads\/news\/1797428016_46e1182b7ad51892f711.png",
+        "published": true,
+        "created_at": "2026-12-16 16:33",
+        "updated_at": "2026-12-16 16:33"
+    }
+]

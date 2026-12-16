@@ -1,0 +1,41 @@
+{
+    "prices": [
+        {
+            "id": 1,
+            "name": "Standard",
+            "amount": 15
+        },
+        {
+            "id": 2,
+            "name": "Regular",
+            "amount": 50
+        },
+        {
+            "id": 3,
+            "name": "Premium",
+            "amount": 100
+        }
+    ],
+    "images": [
+        {
+            "id": 1,
+            "file": "assets\/images\/prize-apartment.jpg",
+            "caption": "Apartment",
+            "alt": "A modern apartment building in warm evening light"
+        },
+        {
+            "id": 2,
+            "file": "assets\/images\/prize-house.jpg",
+            "caption": "House",
+            "alt": "A stone house behind a garden wall"
+        },
+        {
+            "id": 3,
+            "file": "assets\/images\/prize-car.jpg",
+            "caption": "Car",
+            "alt": "A dark green sedan on a tree-lined street"
+        }
+    ],
+    "telebirr": "0911000001",
+    "cbe": "1000123456789"
+}
