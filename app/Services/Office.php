@@ -6,20 +6,14 @@ namespace App\Services;
 
 /**
  * Desk records for tickets, users, and news.
- * Stored as JSON so the admin works before a MySQL database is connected.
  */
 final class Office
 {
-    private string $dir;
+    private RecordStore $store;
 
     public function __construct()
     {
-        $this->dir = WRITEPATH . 'store';
-
-        if (! is_dir($this->dir)) {
-            mkdir($this->dir, 0755, true);
-        }
-
+        $this->store = new RecordStore();
         $this->seed();
     }
 
@@ -517,7 +511,7 @@ final class Office
 
     private function seed(): void
     {
-        if (! is_file($this->path('users'))) {
+        if ($this->read('users') === []) {
             $this->write('users', [
                 $this->person(1, 'Desk Admin', '0911000001', 'desk@winnerlottery.et', 'Addis Ababa', 'admin', 'Winner@2026'),
                 $this->person(2, 'A. Bekele', '0911222333', 'bekele@example.com', 'Addis Ababa', 'player', 'player'),
@@ -526,7 +520,7 @@ final class Office
             ]);
         }
 
-        if (! is_file($this->path('tickets'))) {
+        if ($this->read('tickets') === []) {
             $this->write('tickets', [
                 $this->seedTicket(1, 'WL-24081', 'winner-jackpot', 'WJ-1842', '4 11 19 23 36 44', 50, 2, 'paid'),
                 $this->seedTicket(2, 'WL-24082', 'lucky-five', 'LF-904', '1 11 18 25 33', 20, 3, 'unpaid'),
@@ -539,7 +533,7 @@ final class Office
             ]);
         }
 
-        if (! is_file($this->path('news'))) {
+        if ($this->read('news') === []) {
             $this->write('news', []);
         }
     }
@@ -582,35 +576,12 @@ final class Office
         ];
     }
 
-    private function path(string $name): string
-    {
-        return $this->dir . '/' . $name . '.json';
-    }
-
     /**
      * @return list<array<string, mixed>>
      */
     private function read(string $name): array
     {
-        $path = $this->path($name);
-
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $handle = fopen($path, 'rb');
-
-        if ($handle === false) {
-            return [];
-        }
-
-        flock($handle, LOCK_SH);
-        $raw = stream_get_contents($handle);
-        flock($handle, LOCK_UN);
-        fclose($handle);
-        $data = json_decode($raw === false ? '' : $raw, true);
-
-        return is_array($data) ? array_values($data) : [];
+        return $this->store->read($name);
     }
 
     /**
@@ -618,18 +589,6 @@ final class Office
      */
     private function write(string $name, array $rows): void
     {
-        $path   = $this->path($name);
-        $handle = fopen($path, 'cb');
-
-        if ($handle === false) {
-            return;
-        }
-
-        flock($handle, LOCK_EX);
-        ftruncate($handle, 0);
-        fwrite($handle, json_encode(array_values($rows), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        fflush($handle);
-        flock($handle, LOCK_UN);
-        fclose($handle);
+        $this->store->write($name, $rows);
     }
 }

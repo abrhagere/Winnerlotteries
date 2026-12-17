@@ -9,19 +9,13 @@ namespace App\Services;
  */
 final class Settings
 {
-    private string $path;
+    private RecordStore $store;
 
     public function __construct()
     {
-        $dir = WRITEPATH . 'store';
+        $this->store = new RecordStore();
 
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        $this->path = $dir . '/settings.json';
-
-        if (! is_file($this->path)) {
+        if ($this->store->document('settings') === null) {
             $this->write($this->defaults());
         }
     }
@@ -541,17 +535,7 @@ final class Settings
      */
     private function read(): array
     {
-        $handle = fopen($this->path, 'rb');
-
-        if ($handle === false) {
-            return $this->defaults();
-        }
-
-        flock($handle, LOCK_SH);
-        $raw = stream_get_contents($handle);
-        flock($handle, LOCK_UN);
-        fclose($handle);
-        $data = json_decode($raw === false ? '' : $raw, true);
+        $data = $this->store->document('settings');
 
         return $this->normalize(is_array($data) ? $data : []);
     }
@@ -579,11 +563,7 @@ final class Settings
      */
     private function write(array $data): void
     {
-        file_put_contents(
-            $this->path,
-            json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n",
-            LOCK_EX
-        );
+        $this->store->saveDocument('settings', $data);
     }
 
     /**
@@ -591,27 +571,11 @@ final class Settings
      */
     private function change(callable $fn): bool|string
     {
-        $handle = fopen($this->path, 'c+');
+        $save = $this->store->updateDocument('settings', function (array &$data) use ($fn): mixed {
+            $data = $this->normalize($data);
 
-        if ($handle === false) {
-            return false;
-        }
-
-        flock($handle, LOCK_EX);
-        $raw  = stream_get_contents($handle);
-        $data = json_decode($raw === false ? '' : $raw, true);
-        $data = $this->normalize(is_array($data) ? $data : []);
-        $save = $fn($data);
-
-        if ($save !== false && ! is_string($save)) {
-            rewind($handle);
-            ftruncate($handle, 0);
-            fwrite($handle, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
-            fflush($handle);
-        }
-
-        flock($handle, LOCK_UN);
-        fclose($handle);
+            return $fn($data);
+        });
 
         return $save === null ? false : $save;
     }

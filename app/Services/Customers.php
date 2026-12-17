@@ -15,15 +15,11 @@ final class Customers
 
     private const ATTEMPTS = 5;
 
-    private string $dir;
+    private RecordStore $store;
 
     public function __construct()
     {
-        $this->dir = WRITEPATH . 'store';
-
-        if (! is_dir($this->dir)) {
-            mkdir($this->dir, 0755, true);
-        }
+        $this->store = new RecordStore();
     }
 
     /**
@@ -311,25 +307,7 @@ final class Customers
      */
     private function read(string $name): array
     {
-        $path = $this->dir . '/' . $name . '.json';
-
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $handle = fopen($path, 'rb');
-
-        if ($handle === false) {
-            return [];
-        }
-
-        flock($handle, LOCK_SH);
-        $raw = stream_get_contents($handle);
-        flock($handle, LOCK_UN);
-        fclose($handle);
-        $data = json_decode($raw === false ? '' : $raw, true);
-
-        return is_array($data) ? array_values($data) : [];
+        return $this->store->read($name);
     }
 
     /**
@@ -337,29 +315,6 @@ final class Customers
      */
     private function change(string $name, callable $fn): mixed
     {
-        $path   = $this->dir . '/' . $name . '.json';
-        $handle = fopen($path, 'c+b');
-
-        if ($handle === false) {
-            return false;
-        }
-
-        flock($handle, LOCK_EX);
-        $raw  = stream_get_contents($handle);
-        $data = json_decode($raw === false ? '' : $raw, true);
-        $rows = is_array($data) ? array_values($data) : [];
-        $save = $fn($rows);
-
-        if ($save !== false) {
-            rewind($handle);
-            ftruncate($handle, 0);
-            fwrite($handle, json_encode(array_values($rows), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-            fflush($handle);
-        }
-
-        flock($handle, LOCK_UN);
-        fclose($handle);
-
-        return $save;
+        return $this->store->change($name, $fn);
     }
 }
