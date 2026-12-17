@@ -35,6 +35,9 @@ if (! is_file($sqlFile)) {
 }
 
 $env = parseEnv($envFile);
+line('env file ' . $envFile);
+line('env bytes ' . (string) filesize($envFile));
+line('env keys ' . implode(', ', array_keys($env)));
 line('.env found');
 show('CI_ENVIRONMENT', $env['CI_ENVIRONMENT'] ?? '');
 show('app.baseURL', trim($env['app.baseURL'] ?? '', " \t'\""));
