@@ -207,18 +207,7 @@ final class RecordStore
         $this->lock($db, 'import');
 
         try {
-            $done = $db->query(
-                'SELECT value FROM store_meta WHERE name = ?',
-                ['imported']
-            )->getRowArray();
-
-            if ($done === null) {
-                $this->importJson($db);
-                $db->query(
-                    'INSERT INTO store_meta (name, value) VALUES (?, ?)',
-                    ['imported', '1']
-                );
-            }
+            $this->fillEmpty($db);
         } finally {
             $this->unlock($db, 'import');
         }
@@ -226,48 +215,97 @@ final class RecordStore
         self::$ready = true;
     }
 
-    private function importJson(BaseConnection $db): void
+    private function fillEmpty(BaseConnection $db): void
     {
-        $dir = WRITEPATH . 'store';
-
         foreach (self::BUCKETS as $bucket) {
-            $path = $dir . '/' . $bucket . '.json';
+            $count = (int) ($db->query(
+                'SELECT COUNT(*) AS c FROM records WHERE bucket = ?',
+                [$bucket]
+            )->getRowArray()['c'] ?? 0);
 
-            if (! is_file($path)) {
+            if ($count > 0) {
                 continue;
             }
 
-            $data = json_decode((string) file_get_contents($path), true);
+            $rows = $this->jsonList($bucket);
 
-            if (! is_array($data)) {
+            if ($rows === null || $rows === []) {
                 continue;
             }
 
-            $this->replace($db, $bucket, array_values($data));
+            $this->replace($db, $bucket, $rows);
         }
 
-        $settings = $dir . '/settings.json';
+        $existing = $db->query(
+            'SELECT name FROM documents WHERE name = ?',
+            ['settings']
+        )->getRowArray();
 
-        if (! is_file($settings)) {
+        if ($existing !== null) {
             return;
         }
 
-        $data = json_decode((string) file_get_contents($settings), true);
+        $settings = $this->jsonDocument('settings');
 
-        if (! is_array($data)) {
+        if ($settings === null) {
             return;
         }
 
-        $json = json_encode($data, JSON_UNESCAPED_UNICODE);
+        $json = json_encode($settings, JSON_UNESCAPED_UNICODE);
 
         if ($json === false) {
             return;
         }
 
         $db->query(
-            'INSERT INTO documents (name, body) VALUES (?, ?) ON DUPLICATE KEY UPDATE body = VALUES(body)',
+            'INSERT INTO documents (name, body) VALUES (?, ?)',
             ['settings', $json]
         );
+    }
+
+    /**
+     * @return list<array<string, mixed>>|null
+     */
+    private function jsonList(string $bucket): ?array
+    {
+        foreach ($this->jsonPaths($bucket) as $path) {
+            $data = json_decode((string) file_get_contents($path), true);
+
+            if (is_array($data) && array_is_list($data) && $data !== []) {
+                return array_values($data);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function jsonDocument(string $name): ?array
+    {
+        foreach ($this->jsonPaths($name) as $path) {
+            $data = json_decode((string) file_get_contents($path), true);
+
+            if (is_array($data) && $data !== [] && ! array_is_list($data)) {
+                return $data;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function jsonPaths(string $name): array
+    {
+        $paths = [
+            WRITEPATH . 'store/' . $name . '.json',
+            ROOTPATH . 'deploy/shop/store/' . $name . '.json',
+        ];
+
+        return array_values(array_filter($paths, 'is_file'));
     }
 
     /**
