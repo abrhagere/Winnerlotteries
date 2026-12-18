@@ -428,7 +428,7 @@ final class Settings
     }
 
     /**
-     * @return array{telebirr: string, cbe: string}
+     * @return array{telebirr: string, cbe: string, boa: string}
      */
     public function pay(): array
     {
@@ -437,13 +437,15 @@ final class Settings
         return [
             'telebirr' => (string) ($data['telebirr'] ?? ''),
             'cbe'      => (string) ($data['cbe'] ?? ''),
+            'boa'      => (string) ($data['boa'] ?? ''),
         ];
     }
 
-    public function savePay(string $telebirr, string $cbe): bool|string
+    public function savePay(string $telebirr, string $cbe, string $boa): bool|string
     {
         $telebirr = preg_replace('/\D/', '', $telebirr) ?? '';
         $cbe      = preg_replace('/\D/', '', $cbe) ?? '';
+        $boa      = preg_replace('/\D/', '', $boa) ?? '';
 
         if ($telebirr !== '' && (strlen($telebirr) < 9 || strlen($telebirr) > 13)) {
             return 'The Telebirr number should be 9 to 13 digits, or left empty.';
@@ -453,9 +455,14 @@ final class Settings
             return 'The CBE account should be 5 to 16 digits, or left empty.';
         }
 
-        $this->change(function (array &$data) use ($telebirr, $cbe): bool {
+        if ($boa !== '' && (strlen($boa) < 5 || strlen($boa) > 16)) {
+            return 'The Bank of Abyssinia account should be 5 to 16 digits, or left empty.';
+        }
+
+        $this->change(function (array &$data) use ($telebirr, $cbe, $boa): bool {
             $data['telebirr'] = $telebirr;
             $data['cbe']      = $cbe;
+            $data['boa']      = $boa;
 
             return true;
         });
@@ -475,7 +482,7 @@ final class Settings
     }
 
     /**
-     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string}
+     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string, boa: string}
      */
     private function defaults(): array
     {
@@ -497,6 +504,7 @@ final class Settings
             ],
             'telebirr' => '0911000001',
             'cbe'      => '1000123456789',
+            'boa'      => '',
         ];
     }
 
@@ -531,7 +539,7 @@ final class Settings
     }
 
     /**
-     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string}
+     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string, boa: string}
      */
     private function read(): array
     {
@@ -543,7 +551,7 @@ final class Settings
     /**
      * @param array<string, mixed> $data
      *
-     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string}
+     * @return array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string, boa: string}
      */
     private function normalize(array $data): array
     {
@@ -555,11 +563,12 @@ final class Settings
             'images'   => is_array($data['images'] ?? null) ? array_values($data['images']) : $base['images'],
             'telebirr' => (string) ($data['telebirr'] ?? $base['telebirr']),
             'cbe'      => (string) ($data['cbe'] ?? $base['cbe']),
+            'boa'      => (string) ($data['boa'] ?? $base['boa']),
         ];
     }
 
     /**
-     * @param array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string} $data
+     * @param array{prices: list<array<string, mixed>>, images: list<array<string, mixed>>, telebirr: string, cbe: string, boa: string} $data
      */
     private function write(array $data): void
     {

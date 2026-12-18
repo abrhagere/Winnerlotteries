@@ -762,7 +762,9 @@ form.stack > label { margin-bottom: 0; }
 }
 
 @media (min-width: 720px) {
-    .setting-pay { grid-template-columns: 1fr 1fr auto; }
+    .setting-pay { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .setting-pay button { grid-column: 1 / -1; justify-self: start; }
 
     .setting-row,
     .setting-row form { flex-direction: row; align-items: center; }

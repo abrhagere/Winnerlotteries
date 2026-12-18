@@ -563,17 +563,24 @@ final class NumberShop
                     return false;
                 }
 
-                $manual = $input['method'] === 'manual';
-                $row['status']       = $manual ? 'pending' : 'ready';
+                $receipt = (string) ($input['receipt'] ?? '');
+
+                if ($receipt === '') {
+                    $result = 'Attach the transfer receipt.';
+
+                    return false;
+                }
+
+                $row['status']       = 'pending';
                 $row['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
                 $row['buyer_name']   = $input['buyer_name'];
                 $row['buyer_phone']  = $input['buyer_phone'];
-                $row['method']       = $input['method'];
-                $row['reference']    = $manual ? null : ($input['reference'] ?? null);
-                $row['receipt']      = $manual ? ($input['receipt'] ?? null) : null;
-                $row['receipt_mime'] = $manual ? ($input['receipt_mime'] ?? null) : null;
+                $row['method']       = 'manual';
+                $row['reference']    = null;
+                $row['receipt']      = $receipt;
+                $row['receipt_mime'] = $input['receipt_mime'] ?? null;
                 $row['bought_at']    = date('Y-m-d H:i');
-                $row['approved_at']  = $manual ? null : date('Y-m-d H:i');
+                $row['approved_at']  = null;
                 $result              = $this->present($row, $pattern);
 
                 return true;

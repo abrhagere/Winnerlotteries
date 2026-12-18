@@ -23,10 +23,11 @@
                 <dd><?= esc(etb((int) $number['price'])) ?></dd>
             </div>
         </dl>
-        <p class="hint">Telebirr and CBE tickets are ready as soon as you submit a reference. A manual receipt stays pending until the desk approves it. This page records the payment; it does not charge a wallet.</p>
+        <p class="hint">Send <?= esc(etb((int) $number['price'])) ?> to one of these accounts, then attach the receipt. The ticket is ready after the desk approves the file.</p>
+        <?= $this->include('partials/pay_accounts') ?>
     </article>
 
-    <form class="pay-card" method="post" action="<?= site_url('numbers/' . $number['id'] . '/buy') ?>" enctype="multipart/form-data" data-pay>
+    <form class="pay-card" method="post" action="<?= site_url('numbers/' . $number['id'] . '/buy') ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <h2>Buy this ticket</h2>
 
@@ -49,51 +50,13 @@
             <input id="buyer_phone" value="<?= esc($customerPhone) ?>" readonly>
         </div>
 
-        <fieldset class="choice">
-            <legend>Payment method</legend>
-            <?php $method = old('method', 'telebirr', false) ?: 'telebirr'; ?>
-            <label>
-                <input type="radio" name="method" value="telebirr" <?= $method === 'telebirr' ? 'checked' : '' ?>>
-                <span>
-                    <strong>Telebirr</strong>
-                    <?php if ($number['telebirr'] !== '') : ?>
-                        <small>Send <?= esc(etb((int) $number['price'])) ?> to <?= esc($number['telebirr']) ?></small>
-                    <?php else : ?>
-                        <small>Pay <?= esc(etb((int) $number['price'])) ?>, then enter the receipt number</small>
-                    <?php endif ?>
-                </span>
-            </label>
-            <label>
-                <input type="radio" name="method" value="cbe" <?= $method === 'cbe' ? 'checked' : '' ?>>
-                <span>
-                    <strong>CBE</strong>
-                    <?php if ($number['cbe'] !== '') : ?>
-                        <small>Send <?= esc(etb((int) $number['price'])) ?> to account <?= esc($number['cbe']) ?></small>
-                    <?php else : ?>
-                        <small>Pay <?= esc(etb((int) $number['price'])) ?>, then enter the transaction number</small>
-                    <?php endif ?>
-                </span>
-            </label>
-            <label>
-                <input type="radio" name="method" value="manual" <?= $method === 'manual' ? 'checked' : '' ?>>
-                <span>
-                    <strong>Manual</strong>
-                    <small>Attach the transfer receipt. The ticket is ready after the desk approves it.</small>
-                </span>
-            </label>
-        </fieldset>
-
-        <div class="field" data-pay-reference>
-            <label for="reference">Transaction reference</label>
-            <input id="reference" name="reference" maxlength="40" autocomplete="off" value="<?= esc(old('reference', '', false) ?: '') ?>" placeholder="Receipt or transaction number">
-        </div>
-        <div class="field" data-pay-receipt>
+        <div class="field">
             <label for="receipt">Receipt</label>
-            <input id="receipt" name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <input id="receipt" name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
             <p class="hint">JPG, PNG, WEBP, or PDF. 4 MB at most.</p>
         </div>
 
-        <button class="btn btn-gold" type="submit">Confirm payment</button>
+        <button class="btn btn-gold" type="submit">Send receipt</button>
     </form>
 </section>
 <?= $this->endSection() ?>

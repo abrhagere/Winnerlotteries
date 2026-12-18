@@ -9,11 +9,7 @@
             <h1>Search a ticket.</h1>
             <p>Type a ticket number. Sign in with your phone to open it and book it.</p>
             <?= $this->include('partials/number_search') ?>
-            <ul class="pay-pills">
-                <li>Telebirr</li>
-                <li>CBE</li>
-                <li>Manual receipt</li>
-            </ul>
+            <?= $this->include('partials/pay_accounts') ?>
         </div>
     </div>
 </section>

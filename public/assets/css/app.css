@@ -1469,23 +1469,57 @@ h1, h2, h3 {
     box-shadow: none;
 }
 
-.pay-pills {
-    display: flex;
-    flex-wrap: wrap;
+.pay-accounts {
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 8px;
-    list-style: none;
-    padding: 0;
-    margin: 16px 0 0;
+    margin-top: 16px;
 }
 
-.pay-pills li {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    color: #fff;
-    font-size: 0.82rem;
+.pay-account {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 14px;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+.pay-account strong {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pay-account span {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.pay-account.is-copied span::after {
+    content: " · Copied";
+    font-size: 0.78rem;
     font-weight: 600;
+}
+
+.pay-telebirr { background: #00a651; color: #fff; }
+.pay-cbe { background: #6b2c91; color: #fff; }
+.pay-boa { background: #f4b400; color: #1c2430; }
+
+.detail-card .pay-accounts { margin-top: 14px; }
+
+@media (min-width: 640px) {
+    .pay-accounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .home-tickets { padding: 28px 0 20px; }

@@ -22,7 +22,7 @@
         <li>
             <span>03</span>
             <h2>Pay</h2>
-            <p>Telebirr or CBE with a reference marks the ticket ready. A manual payment needs a receipt photo, and the ticket is ready only after the desk approves it.</p>
+            <p>Pay the ticket price to the Telebirr, CBE, or Bank of Abyssinia account on the homepage. Attach the receipt. The ticket is ready only after the desk approves the file.</p>
         </li>
     </ol>
 

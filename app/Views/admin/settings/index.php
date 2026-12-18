@@ -113,7 +113,7 @@ $tabs = [
     <?php else : ?>
     <section aria-label="Payment">
         <div class="pad">
-            <p class="hint">New tickets use these numbers. Customers see them when they pay.</p>
+            <p class="hint">These accounts appear on the homepage. Customers pay to one of them and attach the receipt.</p>
             <form class="setting-pay" method="post" action="<?= site_url('admin/settings/pay') ?>">
                 <?= csrf_field() ?>
                 <label for="telebirr">Telebirr number
@@ -121,6 +121,9 @@ $tabs = [
                 </label>
                 <label for="cbe">CBE account
                     <input id="cbe" name="cbe" inputmode="numeric" maxlength="16" value="<?= esc($pay['cbe']) ?>" placeholder="1000123456789">
+                </label>
+                <label for="boa">BoA account
+                    <input id="boa" name="boa" inputmode="numeric" maxlength="16" value="<?= esc($pay['boa'] ?? '') ?>" placeholder="Bank of Abyssinia">
                 </label>
                 <button type="submit">Save numbers</button>
             </form>

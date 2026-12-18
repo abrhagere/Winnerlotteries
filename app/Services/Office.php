@@ -534,6 +534,7 @@ final class Office
         }
 
         $this->addDeskNews();
+        $this->refreshDeskNews();
     }
 
     /**
@@ -573,6 +574,47 @@ final class Office
     }
 
     /**
+     * Rewrite the two desk notes that still describe reference payments.
+     * A story the desk has already edited is left alone.
+     */
+    private function refreshDeskNews(): void
+    {
+        $updates = [
+            'how-to-book-a-number' => [
+                'old'   => 'Search the ticket number, sign in with your phone, and open the number. Pay with Telebirr, CBE, or a receipt photo. The desk confirms the booking.',
+                'title' => 'How to book a number',
+                'new'   => 'Search the ticket number, sign in with your phone, and open the number. Pay to the Telebirr, CBE, or Bank of Abyssinia account, then attach the receipt. The desk confirms the booking after it approves the file.',
+            ],
+            'telebirr-and-cbe' => [
+                'old'   => 'A Telebirr or CBE booking is recorded when you submit the payment reference. The site does not take money from a wallet. A manual receipt stays pending until the desk approves the picture.',
+                'title' => 'Attach the payment receipt',
+                'new'   => 'Send the ticket price to the Telebirr, CBE, or Bank of Abyssinia account on the homepage. Attach the receipt photo or PDF. The ticket stays pending until the desk approves the file. The site does not take money from a wallet.',
+            ],
+        ];
+
+        $rows    = $this->read('news');
+        $changed = false;
+
+        foreach ($rows as &$row) {
+            $slug = (string) ($row['slug'] ?? '');
+
+            if (! isset($updates[$slug]) || (string) ($row['description'] ?? '') !== $updates[$slug]['old']) {
+                continue;
+            }
+
+            $row['title']       = $updates[$slug]['title'];
+            $row['description'] = $updates[$slug]['new'];
+            $row['updated_at']  = date('Y-m-d H:i');
+            $changed            = true;
+        }
+        unset($row);
+
+        if ($changed) {
+            $this->write('news', $rows);
+        }
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     private function deskStories(): array
@@ -582,17 +624,17 @@ final class Office
                 'title'       => 'How to book a number',
                 'name'        => 'Desk note',
                 'slug'        => 'how-to-book-a-number',
-                'description' => 'Search the ticket number, sign in with your phone, and open the number. Pay with Telebirr, CBE, or a receipt photo. The desk confirms the booking.',
+                'description' => 'Search the ticket number, sign in with your phone, and open the number. Pay to the Telebirr, CBE, or Bank of Abyssinia account, then attach the receipt. The desk confirms the booking after it approves the file.',
                 'image'       => 'assets/images/prize-car.jpg',
                 'published'   => true,
                 'created_at'  => '2026-12-17 10:00',
                 'updated_at'  => '2026-12-17 10:00',
             ],
             [
-                'title'       => 'Telebirr and CBE references',
+                'title'       => 'Attach the payment receipt',
                 'name'        => 'Payments',
                 'slug'        => 'telebirr-and-cbe',
-                'description' => 'A Telebirr or CBE booking is recorded when you submit the payment reference. The site does not take money from a wallet. A manual receipt stays pending until the desk approves the picture.',
+                'description' => 'Send the ticket price to the Telebirr, CBE, or Bank of Abyssinia account on the homepage. Attach the receipt photo or PDF. The ticket stays pending until the desk approves the file. The site does not take money from a wallet.',
                 'image'       => 'assets/images/prize-house.jpg',
                 'published'   => true,
                 'created_at'  => '2026-12-17 14:00',

@@ -20,7 +20,7 @@
         </div>
         <div>
             <p class="footer-label">Winners</p>
-            <p>The desk posts each winner after a draw. Telebirr and CBE tickets are ready when a reference is submitted. A manual receipt waits for approval.</p>
+            <p>The desk posts each winner after a draw. A ticket waits for approval until the desk accepts the receipt.</p>
         </div>
     </div>
 </footer>

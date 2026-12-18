@@ -208,7 +208,8 @@ class Settings extends BaseController
     {
         $saved = service('settings')->savePay(
             (string) $this->request->getPost('telebirr'),
-            (string) $this->request->getPost('cbe')
+            (string) $this->request->getPost('cbe'),
+            (string) $this->request->getPost('boa')
         );
 
         if ($saved !== true) {

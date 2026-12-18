@@ -70,8 +70,9 @@ class Numbers extends BaseController
 
         return view('numbers/buy', [
             'title'         => 'Buy ' . ticket_no($number['number']),
-            'description'   => 'Pay for ticket ' . ticket_no($number['number']) . ' by Telebirr, CBE, or a manual receipt.',
+            'description'   => 'Pay for ticket ' . ticket_no($number['number']) . ' and attach the receipt.',
             'number'        => $number,
+            'pay'           => service('settings')->pay(),
             'errors'        => session('number_errors') ?? [],
             'customerName'  => (string) session('customer_name'),
             'customerPhone' => Customers::local((string) session('customer_phone')),
@@ -86,27 +87,15 @@ class Numbers extends BaseController
             return $this->afterSale($number);
         }
 
-        $method = (string) $this->request->getPost('method');
-        $errors = $this->buyerErrors($method);
+        $file   = $this->request->getFile('receipt');
+        $stored = $this->storeReceipt($file);
 
-        if ($errors !== []) {
-            return redirect()->back()->withInput()->with('number_errors', $errors);
+        if (is_string($stored)) {
+            return redirect()->back()->withInput()->with('number_errors', [$stored]);
         }
 
-        $receipt = null;
-        $mime    = null;
-
-        if ($method === 'manual') {
-            $file = $this->request->getFile('receipt');
-            $stored = $this->storeReceipt($file);
-
-            if (is_string($stored)) {
-                return redirect()->back()->withInput()->with('number_errors', [$stored]);
-            }
-
-            $receipt = $stored['name'];
-            $mime    = $stored['mime'];
-        }
+        $receipt = $stored['name'];
+        $mime    = $stored['mime'];
 
         $customer = service('customers')->find((int) session('customer_id'));
 
@@ -118,8 +107,8 @@ class Numbers extends BaseController
             'customer_id'  => (int) $customer['id'],
             'buyer_name'   => (string) $customer['name'],
             'buyer_phone'  => (string) $customer['phone'],
-            'method'       => $method,
-            'reference'    => trim((string) $this->request->getPost('reference')),
+            'method'       => 'manual',
+            'reference'    => null,
             'receipt'      => $receipt,
             'receipt_mime' => $mime,
         ]);
@@ -189,34 +178,12 @@ class Numbers extends BaseController
     }
 
     /**
-     * @return list<string>
-     */
-    private function buyerErrors(string $method): array
-    {
-        $errors = [];
-
-        if (! in_array($method, ['telebirr', 'cbe', 'manual'], true)) {
-            $errors[] = 'Choose Telebirr, CBE, or manual.';
-        }
-
-        if ($method === 'telebirr' || $method === 'cbe') {
-            $reference = trim((string) $this->request->getPost('reference'));
-
-            if (! preg_match('/\A[A-Za-z0-9-]{4,40}\z/', $reference)) {
-                $errors[] = 'Enter the transaction reference from ' . pay_method($method) . '.';
-            }
-        }
-
-        return $errors;
-    }
-
-    /**
      * @return array{name: string, mime: string}|string
      */
     private function storeReceipt(?UploadedFile $file)
     {
         if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return 'Attach the transfer receipt for a manual payment.';
+            return 'Attach the transfer receipt.';
         }
 
         if (! $file->isValid()) {

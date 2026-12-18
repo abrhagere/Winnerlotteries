@@ -69,37 +69,20 @@
 })();
 
 (function () {
-    document.querySelectorAll('[data-pay]').forEach(function (form) {
-        var reference = form.querySelector('[data-pay-reference]');
-        var receipt = form.querySelector('[data-pay-receipt]');
-        var referenceInput = form.querySelector('[name="reference"]');
-        var receiptInput = form.querySelector('[name="receipt"]');
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var value = button.getAttribute('data-copy') || '';
 
-        function sync() {
-            var selected = form.querySelector('[name="method"]:checked');
-            var manual = !!(selected && selected.value === 'manual');
-
-            if (reference) {
-                reference.hidden = manual;
+            if (value === '' || !navigator.clipboard) {
+                return;
             }
 
-            if (receipt) {
-                receipt.hidden = !manual;
-            }
-
-            if (referenceInput) {
-                referenceInput.required = !manual;
-            }
-
-            if (receiptInput) {
-                receiptInput.required = manual;
-            }
-        }
-
-        form.querySelectorAll('[name="method"]').forEach(function (input) {
-            input.addEventListener('change', sync);
+            navigator.clipboard.writeText(value).then(function () {
+                button.classList.add('is-copied');
+                window.setTimeout(function () {
+                    button.classList.remove('is-copied');
+                }, 1600);
+            });
         });
-
-        sync();
     });
 })();

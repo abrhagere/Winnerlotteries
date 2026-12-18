@@ -12,6 +12,7 @@ class Home extends BaseController
             'tickets'      => service('numberShop')->onSaleTickets(),
             'winners'      => service('winnerBoard')->recent(4),
             'news'         => array_slice(service('office')->news(true), 0, 3),
+            'pay'          => service('settings')->pay(),
             'q'            => '',
         ]);
     }
