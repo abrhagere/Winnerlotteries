@@ -27,14 +27,6 @@ $digits = (int) $field('digits', '5');
             <h1>New tickets</h1>
             <p>Set the length, the digits each ticket contains, and how many to put on sale.</p>
         </header>
-        <label for="digits">Ticket length
-            <select id="digits" name="digits">
-                <?php foreach ([4, 5, 6, 7] as $length) : ?>
-                    <option value="<?= $length ?>" <?= $digits === $length ? 'selected' : '' ?>><?= $length ?> digits</option>
-                <?php endforeach ?>
-            </select>
-        </label>
-
         <?php
         $postedPatterns = old('patterns');
         $selected = [];
@@ -56,21 +48,24 @@ $digits = (int) $field('digits', '5');
         $options = array_values(array_unique(array_merge($presets, array_values($selected))));
         ?>
         <div class="pattern-field">
-            <span class="pattern-label" id="pattern-label">Digits in each ticket</span>
-            <div class="pattern-options" id="pattern-options" role="group" aria-labelledby="pattern-label">
-                <?php foreach ($options as $preset) : ?>
-                    <label data-length="<?= strlen($preset) ?>">
-                        <input type="checkbox" name="patterns[]" value="<?= esc($preset) ?>" <?= isset($selected[$preset]) ? 'checked' : '' ?>>
-                        <span><?= esc($preset) ?></span>
-                    </label>
-                <?php endforeach ?>
+            <label for="pattern-search">Digits in each ticket</label>
+            <div class="pattern-control" id="pattern-control">
+                <div class="pattern-picks" id="pattern-picks"></div>
+                <input id="pattern-search" type="search" inputmode="numeric" maxlength="7" placeholder="Search or type digits" autocomplete="off" aria-autocomplete="list" aria-controls="pattern-menu" aria-expanded="false">
+                <ul class="pattern-menu" id="pattern-menu" role="listbox" hidden></ul>
             </div>
-            <div class="pattern-add">
-                <input id="pattern_add" inputmode="numeric" maxlength="7" pattern="[0-9]*" placeholder="Add digits, such as 445" aria-label="Digits to add">
-                <button type="button" id="pattern_add_btn">Add</button>
-            </div>
-            <p class="hint">Select one or more. Add digits that are not in the list. Each selection is generated as its own tickets.</p>
+            <div id="pattern-values"></div>
+            <p class="hint">Search the list, or type digits and press Enter to add them.</p>
+            <script type="application/json" id="pattern-data"><?= json_encode(['options' => $options, 'selected' => array_values($selected)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
         </div>
+
+        <label for="digits">Ticket length
+            <select id="digits" name="digits">
+                <?php foreach ([4, 5, 6, 7] as $length) : ?>
+                    <option value="<?= $length ?>" <?= $digits === $length ? 'selected' : '' ?>><?= $length ?> digits</option>
+                <?php endforeach ?>
+            </select>
+        </label>
 
         <label for="count">Tickets to generate
             <input id="count" name="count" type="number" min="1" max="40" required value="<?= esc($field('count', '12')) ?>">
@@ -199,62 +194,146 @@ $digits = (int) $field('digits', '5');
 <?php else : ?>
     <script>
         (function () {
+            var dataNode = document.getElementById('pattern-data');
             var digits = document.getElementById('digits');
-            var options = document.getElementById('pattern-options');
-            var addInput = document.getElementById('pattern_add');
-            var addButton = document.getElementById('pattern_add_btn');
-            if (!digits || !options || !addInput || !addButton) return;
+            var search = document.getElementById('pattern-search');
+            var menu = document.getElementById('pattern-menu');
+            var picks = document.getElementById('pattern-picks');
+            var values = document.getElementById('pattern-values');
+            var control = document.getElementById('pattern-control');
+            if (!dataNode || !digits || !search || !menu || !picks || !values || !control) return;
+
+            var data = JSON.parse(dataNode.textContent);
+            var options = data.options.slice();
+            var selected = data.selected.slice();
+            var skipOpen = false;
+
+            function closeMenu() {
+                menu.hidden = true;
+                search.setAttribute('aria-expanded', 'false');
+            }
 
             function maxLength() {
                 return Number(digits.value) || 7;
             }
 
-            function sync() {
-                var max = maxLength();
-                Array.prototype.forEach.call(options.querySelectorAll('label'), function (label) {
-                    var length = Number(label.dataset.length || 0);
-                    var hide = length > max;
-                    label.hidden = hide;
-                    var box = label.querySelector('input');
-                    if (hide && box) box.checked = false;
+            function fits(value) {
+                return value.length > 0 && value.length <= maxLength();
+            }
+
+            function paint() {
+                selected = selected.filter(fits);
+                picks.textContent = '';
+                values.textContent = '';
+                selected.forEach(function (value) {
+                    var chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'pattern-chip';
+                    chip.textContent = value;
+                    chip.setAttribute('aria-label', 'Remove ' + value);
+                    chip.addEventListener('click', function () {
+                        selected = selected.filter(function (item) { return item !== value; });
+                        paint();
+                        closeMenu();
+                        skipOpen = true;
+                        search.focus();
+                    });
+                    picks.appendChild(chip);
+
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'patterns[]';
+                    input.value = value;
+                    values.appendChild(input);
                 });
             }
 
-            function addPattern() {
-                var value = (addInput.value || '').replace(/\D/g, '').slice(0, maxLength());
-                addInput.value = '';
-                if (!value) return;
-
-                var existing = options.querySelector('input[value="' + value + '"]');
-                if (existing) {
-                    existing.checked = true;
-                    existing.closest('label').hidden = false;
-                    return;
+            function openMenu() {
+                var query = search.value.replace(/\D/g, '');
+                search.value = query;
+                var matches = options.filter(function (value) {
+                    return fits(value) && selected.indexOf(value) === -1 && value.indexOf(query) !== -1;
+                });
+                menu.textContent = '';
+                matches.forEach(function (value) {
+                    menu.appendChild(item(value, value));
+                });
+                if (query && fits(query) && options.indexOf(query) === -1 && selected.indexOf(query) === -1) {
+                    menu.appendChild(item(query, 'Add ' + query));
                 }
-
-                var label = document.createElement('label');
-                label.dataset.length = String(value.length);
-                var box = document.createElement('input');
-                box.type = 'checkbox';
-                box.name = 'patterns[]';
-                box.value = value;
-                box.checked = true;
-                var text = document.createElement('span');
-                text.textContent = value;
-                label.appendChild(box);
-                label.appendChild(text);
-                options.appendChild(label);
+                if (!query && matches.length === 0 && menu.children.length === 0) {
+                    var empty = document.createElement('li');
+                    empty.className = 'pattern-empty';
+                    empty.textContent = 'Type digits to add a pattern.';
+                    menu.appendChild(empty);
+                }
+                var show = menu.children.length > 0;
+                menu.hidden = !show;
+                search.setAttribute('aria-expanded', show ? 'true' : 'false');
             }
 
-            addButton.addEventListener('click', addPattern);
-            addInput.addEventListener('keydown', function (event) {
+            function item(value, label) {
+                var row = document.createElement('li');
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                button.addEventListener('click', function () {
+                    choose(value);
+                });
+                row.appendChild(button);
+                return row;
+            }
+
+            function choose(value) {
+                if (!fits(value) || selected.indexOf(value) !== -1) return;
+                if (options.indexOf(value) === -1) options.push(value);
+                selected.push(value);
+                search.value = '';
+                paint();
+                closeMenu();
+                skipOpen = true;
+                search.focus();
+            }
+
+            search.addEventListener('input', openMenu);
+            search.addEventListener('focus', function () {
+                if (skipOpen) {
+                    skipOpen = false;
+                    return;
+                }
+                openMenu();
+            });
+            search.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
-                    addPattern();
+                    var query = search.value.replace(/\D/g, '');
+                    var visible = options.filter(function (value) {
+                        return fits(value) && selected.indexOf(value) === -1 && value.indexOf(query) !== -1;
+                    });
+                    if (query && options.indexOf(query) !== -1 && fits(query)) {
+                        choose(query);
+                    } else if (query && fits(query) && visible.length === 0) {
+                        choose(query);
+                    } else if (visible.length === 1) {
+                        choose(visible[0]);
+                    }
+                } else if (event.key === 'Escape') {
+                    closeMenu();
+                } else if (event.key === 'Backspace' && search.value === '' && selected.length) {
+                    selected.pop();
+                    paint();
                 }
             });
-            digits.addEventListener('change', sync);
-            sync();
+            document.addEventListener('click', function (event) {
+                if (!control.contains(event.target)) {
+                    closeMenu();
+                }
+            });
+            digits.addEventListener('change', function () {
+                paint();
+                if (document.activeElement === search) openMenu();
+            });
+            paint();
         })();
     </script>
 <?php endif ?>
