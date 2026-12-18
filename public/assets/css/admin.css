@@ -55,9 +55,69 @@ body.desk {
     height: auto;
 }
 
+.desk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
 .desk-brand,
-.desk-brand small,
-.desk-side-foot a { color: #fff; }
+.desk-brand small { color: #fff; }
+
+.account-menu { position: relative; flex: none; }
+
+.account-menu summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.account-menu summary::-webkit-details-marker { display: none; }
+
+.account-menu summary:hover { background: rgba(255, 255, 255, 0.28); }
+
+.account-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 30;
+    min-width: 180px;
+    padding: 8px;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 16px 36px rgba(18, 36, 28, 0.18);
+}
+
+.account-panel p {
+    margin: 0;
+    padding: 8px 10px 4px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.account-panel a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.account-panel a:hover { background: #e7f6ee; color: #0e6b45; }
 
 .desk-brand {
     display: flex;
@@ -620,7 +680,23 @@ form.stack > label { margin-bottom: 0; }
         height: 100vh;
     }
 
+    .desk-bar { display: block; }
+
     .desk-brand { padding: 0 8px 18px; }
+
+    .desk .account-menu {
+        position: fixed;
+        top: 18px;
+        right: 28px;
+        z-index: 6;
+    }
+
+    .desk .account-menu summary {
+        background: #fff;
+        color: #0e6b45;
+        border: 1px solid #e6eeea;
+        box-shadow: 0 8px 20px rgba(14, 107, 69, 0.08);
+    }
 
     .desk-nav {
         flex-direction: column;

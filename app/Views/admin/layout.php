@@ -25,10 +25,23 @@ $nav = [
 </head>
 <body class="desk">
     <aside class="desk-side">
-        <a class="desk-brand" href="<?= site_url('admin') ?>">
-            <img src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="36" height="36">
-            <span>Winner Lottery <small lang="am">ዊነር ሎተሪ</small></span>
-        </a>
+        <div class="desk-bar">
+            <a class="desk-brand" href="<?= site_url('admin') ?>">
+                <img src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="36" height="36">
+                <span>Winner Lottery <small lang="am">ዊነር ሎተሪ</small></span>
+            </a>
+            <details class="account-menu">
+                <summary>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.4 8.8a.5.5 0 0 0 .1.6l2 1.6a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z"/></svg>
+                    Settings
+                </summary>
+                <div class="account-panel">
+                    <p><?= esc((string) session('admin_name')) ?></p>
+                    <a href="<?= site_url('/') ?>">Public site</a>
+                    <a href="<?= site_url('admin/logout') ?>">Sign out</a>
+                </div>
+            </details>
+        </div>
         <nav class="desk-nav" aria-label="Desk">
             <?php foreach ($nav as $path => $label) : ?>
                 <?php
@@ -41,11 +54,6 @@ $nav = [
                 <a href="<?= site_url($path) ?>" <?= $current ? 'aria-current="page"' : '' ?>><?= esc($label) ?></a>
             <?php endforeach ?>
         </nav>
-        <div class="desk-side-foot">
-            <p class="desk-user"><?= esc((string) session('admin_name')) ?></p>
-            <a href="<?= site_url('/') ?>">Public site</a>
-            <a href="<?= site_url('admin/logout') ?>">Sign out</a>
-        </div>
     </aside>
     <main class="desk-main">
         <?php if ($ok) : ?>
@@ -60,5 +68,14 @@ $nav = [
         <?php endif ?>
         <?= $this->renderSection('content') ?>
     </main>
+    <script>
+        document.querySelectorAll('.account-menu').forEach(function (menu) {
+            document.addEventListener('click', function (event) {
+                if (!menu.contains(event.target)) {
+                    menu.removeAttribute('open');
+                }
+            });
+        });
+    </script>
 </body>
 </html>

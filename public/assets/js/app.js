@@ -16,6 +16,13 @@
         });
     }
 
+    document.querySelectorAll('.account-menu').forEach(function (menu) {
+        document.addEventListener('click', function (event) {
+            if (!menu.contains(event.target)) {
+                menu.removeAttribute('open');
+            }
+        });
+    });
 })();
 
 (function () {
