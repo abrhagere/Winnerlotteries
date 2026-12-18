@@ -41,15 +41,43 @@ class Patterns extends BaseController
             return redirect()->back()->withInput()->with('errors', [$input]);
         }
 
-        $created = service('numberShop')->createPattern($input);
+        $created  = [];
+        $problems = [];
 
-        if (is_string($created)) {
-            return redirect()->back()->withInput()->with('errors', [$created]);
+        foreach ($input['patterns'] as $pattern) {
+            $one            = $input;
+            $one['pattern'] = $pattern;
+            $result         = service('numberShop')->createPattern($one);
+
+            if (is_string($result)) {
+                $problems[] = $pattern . ': ' . $result;
+                continue;
+            }
+
+            $created[] = $result;
         }
 
-        return redirect()
-            ->to(site_url('admin/patterns/' . $created['id']))
-            ->with('ok', $this->addedMessage((int) $created['added'], (int) $input['count'], (string) $created['pattern']));
+        if ($created === []) {
+            return redirect()->back()->withInput()->with('errors', $problems === [] ? ['The tickets could not be saved.'] : $problems);
+        }
+
+        $messages = [];
+
+        foreach ($created as $row) {
+            $messages[] = $this->addedMessage((int) $row['added'], (int) $input['count'], (string) $row['pattern']);
+        }
+
+        $redirect = count($created) === 1
+            ? redirect()->to(site_url('admin/patterns/' . $created[0]['id']))
+            : redirect()->to(site_url('admin/patterns'));
+
+        $redirect = $redirect->with('ok', implode(' ', $messages));
+
+        if ($problems !== []) {
+            $redirect = $redirect->with('errors', $problems);
+        }
+
+        return $redirect;
     }
 
     public function edit(int $id): string|ResponseInterface
@@ -189,20 +217,10 @@ class Patterns extends BaseController
             return 'Choose a ticket length of 4, 5, 6, or 7 digits.';
         }
 
-        $choice = (string) $this->request->getPost('pattern_choice');
-        $custom = preg_replace('/\D/', '', (string) $this->request->getPost('pattern_custom')) ?? '';
-        $pattern = $choice === 'custom' ? $custom : $choice;
+        $patterns = $this->chosenPatterns($digits);
 
-        if (! preg_match('/\A\d{1,7}\z/', $pattern)) {
-            return 'Choose the digits each ticket contains, or type digits such as 021.';
-        }
-
-        if (strlen($pattern) > $digits) {
-            return 'Those digits are longer than the ticket.';
-        }
-
-        if ($choice !== 'custom' && ! in_array($pattern, service('numberShop')->presetsFor($digits), true)) {
-            return 'Choose digits from the list, or select Other digits.';
+        if (is_string($patterns)) {
+            return $patterns;
         }
 
         $count = (int) $this->request->getPost('count');
@@ -211,11 +229,55 @@ class Patterns extends BaseController
             return 'Generate between 1 and 40 tickets.';
         }
 
-        $input['digits']  = $digits;
-        $input['pattern'] = $pattern;
-        $input['count']   = $count;
+        $input['digits']   = $digits;
+        $input['patterns'] = $patterns;
+        $input['count']    = $count;
 
         return $input;
+    }
+
+    /**
+     * @return list<string>|string
+     */
+    private function chosenPatterns(int $digits): array|string
+    {
+        $raw = $this->request->getPost('patterns');
+        $raw = is_array($raw) ? $raw : [];
+        $typed = preg_replace('/\D/', '', (string) $this->request->getPost('pattern_add')) ?? '';
+
+        if ($typed !== '') {
+            $raw[] = $typed;
+        }
+
+        $patterns = [];
+
+        foreach ($raw as $item) {
+            $item = preg_replace('/\D/', '', (string) $item) ?? '';
+
+            if ($item === '') {
+                continue;
+            }
+
+            if (! preg_match('/\A\d{1,7}\z/', $item)) {
+                return 'Use digits only, such as 021.';
+            }
+
+            if (strlen($item) > $digits) {
+                return $item . ' is longer than the ticket.';
+            }
+
+            $patterns[$item] = $item;
+        }
+
+        if ($patterns === []) {
+            return 'Choose at least one set of digits, or add digits such as 021.';
+        }
+
+        if (count($patterns) > 8) {
+            return 'Choose at most 8 digit patterns at once.';
+        }
+
+        return array_values($patterns);
     }
 
     private function deadline(string $value): ?string

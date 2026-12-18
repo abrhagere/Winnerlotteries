@@ -19,7 +19,6 @@ $prizes = $prizes ?? [];
 $pay = $pay ?? ['telebirr' => '', 'cbe' => ''];
 $deadline = str_replace(' ', 'T', $field('deadline', date('Y-m-d', strtotime('+21 days')) . 'T20:00'));
 $digits = (int) $field('digits', '5');
-$choice = $field('pattern_choice', '021');
 ?>
 <?php if ($pattern === null) : ?>
     <form class="stack" method="post" action="<?= site_url('admin/patterns/save') ?>">
@@ -36,19 +35,42 @@ $choice = $field('pattern_choice', '021');
             </select>
         </label>
 
-        <label for="pattern_choice">Digits in each ticket
-            <select id="pattern_choice" name="pattern_choice">
-                <?php foreach ($presets as $preset) : ?>
-                    <option value="<?= esc($preset) ?>" data-length="<?= strlen($preset) ?>" <?= $choice === $preset ? 'selected' : '' ?>><?= esc($preset) ?></option>
-                <?php endforeach ?>
-                <option value="custom" <?= $choice === 'custom' ? 'selected' : '' ?>>Other digits</option>
-            </select>
-        </label>
+        <?php
+        $postedPatterns = old('patterns');
+        $selected = [];
 
-        <label class="span" for="pattern_custom">Other digits
-            <input id="pattern_custom" name="pattern_custom" inputmode="numeric" maxlength="7" pattern="[0-9]*" value="<?= esc($field('pattern_custom')) ?>" placeholder="021">
-        </label>
-        <p class="hint">Used when Digits in each ticket is set to Other digits. Digits only, and no longer than the ticket.</p>
+        if (is_array($postedPatterns)) {
+            foreach ($postedPatterns as $item) {
+                $item = preg_replace('/\D/', '', (string) $item) ?? '';
+
+                if ($item !== '') {
+                    $selected[$item] = $item;
+                }
+            }
+        }
+
+        if ($selected === [] && isset($presets) && in_array('021', $presets, true)) {
+            $selected['021'] = '021';
+        }
+
+        $options = array_values(array_unique(array_merge($presets, array_values($selected))));
+        ?>
+        <div class="pattern-field">
+            <span class="pattern-label" id="pattern-label">Digits in each ticket</span>
+            <div class="pattern-options" id="pattern-options" role="group" aria-labelledby="pattern-label">
+                <?php foreach ($options as $preset) : ?>
+                    <label data-length="<?= strlen($preset) ?>">
+                        <input type="checkbox" name="patterns[]" value="<?= esc($preset) ?>" <?= isset($selected[$preset]) ? 'checked' : '' ?>>
+                        <span><?= esc($preset) ?></span>
+                    </label>
+                <?php endforeach ?>
+            </div>
+            <div class="pattern-add">
+                <input id="pattern_add" inputmode="numeric" maxlength="7" pattern="[0-9]*" placeholder="Add digits, such as 445" aria-label="Digits to add">
+                <button type="button" id="pattern_add_btn">Add</button>
+            </div>
+            <p class="hint">Select one or more. Add digits that are not in the list. Each selection is generated as its own tickets.</p>
+        </div>
 
         <label for="count">Tickets to generate
             <input id="count" name="count" type="number" min="1" max="40" required value="<?= esc($field('count', '12')) ?>">
@@ -178,33 +200,60 @@ $choice = $field('pattern_choice', '021');
     <script>
         (function () {
             var digits = document.getElementById('digits');
-            var choice = document.getElementById('pattern_choice');
-            var custom = document.getElementById('pattern_custom');
-            if (!digits || !choice || !custom) return;
+            var options = document.getElementById('pattern-options');
+            var addInput = document.getElementById('pattern_add');
+            var addButton = document.getElementById('pattern_add_btn');
+            if (!digits || !options || !addInput || !addButton) return;
 
-            var customField = custom.closest('label');
-            var customHint = customField ? customField.nextElementSibling : null;
-
-            function sync() {
-                var max = Number(digits.value);
-                var other = choice.value === 'custom';
-                Array.prototype.forEach.call(choice.options, function (option) {
-                    var length = Number(option.dataset.length || 0);
-                    var hide = length > max;
-                    option.hidden = hide;
-                    option.disabled = hide;
-                });
-                if (choice.selectedOptions[0] && choice.selectedOptions[0].disabled) {
-                    choice.value = 'custom';
-                    other = true;
-                }
-                custom.required = other;
-                if (customField) customField.hidden = !other;
-                if (customHint) customHint.hidden = !other;
+            function maxLength() {
+                return Number(digits.value) || 7;
             }
 
+            function sync() {
+                var max = maxLength();
+                Array.prototype.forEach.call(options.querySelectorAll('label'), function (label) {
+                    var length = Number(label.dataset.length || 0);
+                    var hide = length > max;
+                    label.hidden = hide;
+                    var box = label.querySelector('input');
+                    if (hide && box) box.checked = false;
+                });
+            }
+
+            function addPattern() {
+                var value = (addInput.value || '').replace(/\D/g, '').slice(0, maxLength());
+                addInput.value = '';
+                if (!value) return;
+
+                var existing = options.querySelector('input[value="' + value + '"]');
+                if (existing) {
+                    existing.checked = true;
+                    existing.closest('label').hidden = false;
+                    return;
+                }
+
+                var label = document.createElement('label');
+                label.dataset.length = String(value.length);
+                var box = document.createElement('input');
+                box.type = 'checkbox';
+                box.name = 'patterns[]';
+                box.value = value;
+                box.checked = true;
+                var text = document.createElement('span');
+                text.textContent = value;
+                label.appendChild(box);
+                label.appendChild(text);
+                options.appendChild(label);
+            }
+
+            addButton.addEventListener('click', addPattern);
+            addInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    addPattern();
+                }
+            });
             digits.addEventListener('change', sync);
-            choice.addEventListener('change', sync);
             sync();
         })();
     </script>

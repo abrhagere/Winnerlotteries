@@ -267,9 +267,57 @@ form.stack > .form-actions,
 form.stack > .hint,
 form.stack > .muted,
 form.stack > p,
-form.stack > .ticket-pick {
+form.stack > .ticket-pick,
+form.stack > .pattern-field {
     grid-column: 1 / -1;
 }
+
+.pattern-label { display: block; font-weight: 600; margin-bottom: 8px; }
+
+.pattern-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pattern-options label {
+    display: inline-flex;
+    margin: 0;
+    cursor: pointer;
+}
+
+.pattern-options label[hidden] { display: none; }
+
+.pattern-options input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.pattern-options span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    font-weight: 600;
+}
+
+.pattern-options input:checked + span {
+    background: #0e6b45;
+    border-color: #0e6b45;
+    color: #fff;
+}
+
+.pattern-options input:focus-visible + span {
+    outline: 2px solid #0e6b45;
+    outline-offset: 2px;
+}
+
+.pattern-add { display: flex; gap: 8px; margin-top: 10px; }
+
+.pattern-add input { flex: 1; min-width: 0; }
+
+.pattern-add button { width: auto; min-height: 44px; padding-inline: 16px; }
 
 .form-head {
     margin: -18px -18px 2px;
