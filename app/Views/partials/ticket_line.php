@@ -1,9 +1,6 @@
 <?php $card = ! empty($card); ?>
 <?php $booked = in_array((string) ($ticket['status'] ?? ''), ['pending', 'ready'], true); ?>
 <a class="ticket-line<?= $card ? ' sale-card' : '' ?><?= $booked ? ' is-booked' : '' ?>" href="<?= site_url('numbers/' . $ticket['id']) ?>">
-    <?php if ($card && ($ticket['prize_image'] ?? '') !== '') : ?>
-        <img class="ticket-photo" src="<?= base_url($ticket['prize_image']) ?>" alt="<?= esc((string) ($ticket['prize_description'] ?? '')) ?>">
-    <?php endif ?>
     <strong><?= esc($booked ? ticket_mask((string) $ticket['number']) : ticket_no((string) $ticket['number'])) ?><?php if ($booked) : ?> <span class="ticket-state">Booked</span><?php endif ?></strong>
     <span class="ticket-facts">
         <span class="ticket-price"><?= esc(etb((int) $ticket['price'])) ?></span>

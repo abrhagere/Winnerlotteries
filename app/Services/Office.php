@@ -533,9 +533,82 @@ final class Office
             ]);
         }
 
-        if ($this->read('news') === []) {
-            $this->write('news', []);
+        $this->addDeskNews();
+    }
+
+    /**
+     * Published desk notes. Added once, and only when that slug is not
+     * already stored, so a story the desk deletes stays deleted.
+     */
+    private function addDeskNews(): void
+    {
+        $db = db_connect();
+        $done = $db->query("SELECT value FROM store_meta WHERE name = 'desk_news'")->getRowArray();
+
+        if ($done !== null) {
+            return;
         }
+
+        $rows  = $this->read('news');
+        $slugs = [];
+
+        foreach ($rows as $row) {
+            $slugs[(string) ($row['slug'] ?? '')] = true;
+        }
+
+        $next = $this->nextId($rows);
+
+        foreach ($this->deskStories() as $story) {
+            if (isset($slugs[$story['slug']])) {
+                continue;
+            }
+
+            $story['id'] = $next;
+            $next++;
+            $rows[] = $story;
+        }
+
+        $this->write('news', $rows);
+        $db->query("INSERT INTO store_meta (name, value) VALUES ('desk_news', '1')");
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function deskStories(): array
+    {
+        return [
+            [
+                'title'       => 'How to book a number',
+                'name'        => 'Desk note',
+                'slug'        => 'how-to-book-a-number',
+                'description' => 'Search the ticket number, sign in with your phone, and open the number. Pay with Telebirr, CBE, or a receipt photo. The desk confirms the booking.',
+                'image'       => 'assets/images/prize-car.jpg',
+                'published'   => true,
+                'created_at'  => '2026-12-17 10:00',
+                'updated_at'  => '2026-12-17 10:00',
+            ],
+            [
+                'title'       => 'Telebirr and CBE references',
+                'name'        => 'Payments',
+                'slug'        => 'telebirr-and-cbe',
+                'description' => 'A Telebirr or CBE booking is recorded when you submit the payment reference. The site does not take money from a wallet. A manual receipt stays pending until the desk approves the picture.',
+                'image'       => 'assets/images/prize-house.jpg',
+                'published'   => true,
+                'created_at'  => '2026-12-17 14:00',
+                'updated_at'  => '2026-12-17 14:00',
+            ],
+            [
+                'title'       => 'The car draw closes on 31 December',
+                'name'        => 'Draw',
+                'slug'        => 'car-draw-closes',
+                'description' => 'Numbers for the 3rd prize, the car, close on 31 December 2026 at 18:30. Booked numbers stay masked on the public list. The desk types each winner after the draw.',
+                'image'       => 'assets/images/prize-apartment.jpg',
+                'published'   => true,
+                'created_at'  => '2026-12-18 09:00',
+                'updated_at'  => '2026-12-18 09:00',
+            ],
+        ];
     }
 
     /**
