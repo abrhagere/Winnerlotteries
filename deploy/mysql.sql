@@ -1,5 +1,7 @@
+-- shop-sql 2026-12-18
 -- Winner Lottery tables and the current shop rows.
--- In phpMyAdmin, select your database, then Import this file.
+-- In phpMyAdmin, select the database, then Import this file.
+-- From the cPanel terminal: php deploy/install.php
 
 CREATE TABLE IF NOT EXISTS records (
     bucket VARCHAR(32) NOT NULL,

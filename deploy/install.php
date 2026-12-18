@@ -5,10 +5,11 @@
  *   git pull origin main
  *   php deploy/install.php
  *
- * Connects with public_html/.env, creates the tables, loads the shop
- * rows when a table is empty, then prints the same check as deploy/check.php.
+ * Connects with public_html/.env, creates the tables, and loads
+ * deploy/mysql.sql. The same file can be imported in phpMyAdmin.
  * It does not print the database password or the SMS key.
- * Rows already stored are left as they are.
+ * A newer shop-sql version replaces the shop rows. The same version
+ * is left in place so a later deploy does not wipe new bookings.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -88,41 +89,68 @@ if (! $ok) {
 
 line('LOGIN OK');
 line('server ' . mysqli_get_server_info($mysqli));
+line('sql file deploy/mysql.sql');
 line('');
 
+$sql = (string) file_get_contents($sqlFile);
+$version = shopSqlVersion($sql);
+$statements = sqlStatements($sql);
 $applied = 0;
-$skipped = 0;
 
-foreach (sqlStatements((string) file_get_contents($sqlFile)) as $statement) {
-    if (preg_match('/\ACREATE\s+TABLE/i', $statement)) {
-        if (! mysqli_query($mysqli, $statement)) {
-            fail('Table setup failed: ' . mysqli_error($mysqli));
-        }
-        $applied++;
-        continue;
-    }
-
-    $bucket = statementBucket($statement);
-
-    if ($bucket !== null && bucketCount($mysqli, $bucket) > 0) {
-        $skipped++;
-        continue;
-    }
-
-    if (isSettingsStatement($statement) && documentExists($mysqli, 'settings')) {
-        $skipped++;
+foreach ($statements as $statement) {
+    if (! preg_match('/\ACREATE\s+TABLE/i', $statement)) {
         continue;
     }
 
     if (! mysqli_query($mysqli, $statement)) {
-        fail('Import failed: ' . mysqli_error($mysqli));
+        fail('Table setup failed: ' . mysqli_error($mysqli));
     }
 
     $applied++;
 }
 
+copyShopFiles($root);
+
+$current = shopSqlApplied($mysqli);
+
+if ($current === $version) {
+    line('Shop SQL ' . $version . ' is already loaded. Existing rows were left as they are.');
+} else {
+    line('Loading shop SQL ' . $version . ' from deploy/mysql.sql');
+    mysqli_begin_transaction($mysqli);
+
+    foreach ($statements as $statement) {
+        if (preg_match('/\ACREATE\s+TABLE/i', $statement)) {
+            continue;
+        }
+
+        if (! mysqli_query($mysqli, $statement)) {
+            $error = mysqli_error($mysqli);
+            mysqli_rollback($mysqli);
+            fail('Import failed: ' . $error);
+        }
+
+        $applied++;
+    }
+
+    $versionSql = mysqli_real_escape_string($mysqli, $version);
+    $saved = mysqli_query(
+        $mysqli,
+        "INSERT INTO store_meta (name, value) VALUES ('shop_sql', '{$versionSql}')
+         ON DUPLICATE KEY UPDATE value = VALUES(value)"
+    );
+
+    if ($saved === false) {
+        $error = mysqli_error($mysqli);
+        mysqli_rollback($mysqli);
+        fail('Could not record the shop SQL version: ' . $error);
+    }
+
+    mysqli_commit($mysqli);
+    line('Shop SQL loaded.');
+}
+
 line('SQL statements applied: ' . $applied);
-line('SQL statements skipped because those rows already exist: ' . $skipped);
 line('');
 
 $counts = mysqli_query($mysqli, 'SELECT bucket, COUNT(*) AS c FROM records GROUP BY bucket ORDER BY bucket');
@@ -181,46 +209,55 @@ function sqlStatements(string $sql): array
     return $statements;
 }
 
-function statementBucket(string $statement): ?string
+function shopSqlVersion(string $sql): string
 {
-    if (preg_match("/bucket\\s*=\\s*'([^']+)'/i", $statement, $match)) {
+    if (preg_match('/^--\s*shop-sql\s+(\S+)/m', $sql, $match) === 1) {
         return $match[1];
     }
 
-    if (preg_match("/INSERT\\s+INTO\\s+records\\b/i", $statement)
-        && preg_match("/VALUES\\s*\\(\\s*'([^']+)'/i", $statement, $match)
-    ) {
-        return $match[1];
-    }
-
-    return null;
+    return 'unversioned';
 }
 
-function isSettingsStatement(string $statement): bool
+function shopSqlApplied(mysqli $mysqli): string
 {
-    return (bool) preg_match("/\\bdocuments\\b/i", $statement);
-}
-
-function bucketCount(mysqli $mysqli, string $bucket): int
-{
-    $bucket = mysqli_real_escape_string($mysqli, $bucket);
-    $result = mysqli_query($mysqli, "SELECT COUNT(*) AS c FROM records WHERE bucket = '{$bucket}'");
+    $result = mysqli_query($mysqli, "SELECT value FROM store_meta WHERE name = 'shop_sql'");
 
     if ($result === false) {
-        return 0;
+        return '';
     }
 
     $row = mysqli_fetch_assoc($result);
 
-    return (int) ($row['c'] ?? 0);
+    return is_array($row) ? (string) $row['value'] : '';
 }
 
-function documentExists(mysqli $mysqli, string $name): bool
+function copyShopFiles(string $root): void
 {
-    $name = mysqli_real_escape_string($mysqli, $name);
-    $result = mysqli_query($mysqli, "SELECT name FROM documents WHERE name = '{$name}'");
+    $copies = [
+        $root . '/deploy/shop/news' => $root . '/public/uploads/news',
+        $root . '/deploy/shop/receipts' => $root . '/writable/uploads/receipts',
+    ];
 
-    return $result !== false && mysqli_fetch_assoc($result) !== null;
+    foreach ($copies as $from => $to) {
+        if (! is_dir($from)) {
+            continue;
+        }
+
+        if (! is_dir($to) && ! mkdir($to, 0755, true) && ! is_dir($to)) {
+            line('Could not create ' . $to);
+            continue;
+        }
+
+        foreach (scandir($from) ?: [] as $name) {
+            if ($name === '.' || $name === '..' || ! is_file($from . '/' . $name)) {
+                continue;
+            }
+
+            if (copy($from . '/' . $name, $to . '/' . $name)) {
+                line('Copied ' . $name);
+            }
+        }
+    }
 }
 
 function adoptEnv(string $root): string
