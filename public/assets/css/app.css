@@ -619,6 +619,44 @@ h1, h2, h3 {
 
 .ticket-list { display: grid; gap: 10px; }
 
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 22px;
+}
+
+.pager a,
+.pager span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid rgba(18, 36, 28, 0.12);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pager a:hover { border-color: var(--brand); color: var(--brand); }
+
+.pager [aria-current="page"] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+
+.pager-gap {
+    min-width: 24px;
+    border: 0;
+    background: transparent;
+}
+
 .see-more:not([open]) > .ticket-list { display: none; }
 
 .ticket-line {

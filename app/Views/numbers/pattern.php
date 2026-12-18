@@ -47,6 +47,7 @@
                 </article>
             <?php endforeach ?>
         </div>
+        <?= view('partials/pager', ['page' => $page, 'pages' => $pages]) ?>
     <?php endif ?>
 </section>
 <?= $this->endSection() ?>

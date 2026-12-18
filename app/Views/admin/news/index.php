@@ -28,4 +28,5 @@
         <?php endforeach ?>
     </tbody>
 </table>
+<?= view('partials/pager', ['page' => $page, 'pages' => $pages]) ?>
 <?= $this->endSection() ?>

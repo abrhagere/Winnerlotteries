@@ -103,7 +103,7 @@ final class NumberShop
     /**
      * General lookup. A name or city does not match tickets. Digits match ticket numbers and the sale.
      *
-     * @return array{q: string, digits: ?int, patterns: list<array<string, mixed>>, numbers: list<array<string, mixed>>, truncated: bool}
+     * @return array{q: string, digits: ?int, patterns: list<array<string, mixed>>, numbers: list<array<string, mixed>>}
      */
     public function search(string $q, ?int $digits): array
     {
@@ -163,14 +163,11 @@ final class NumberShop
             return $bySale !== 0 ? $bySale : strcmp((string) $a['number'], (string) $b['number']);
         });
 
-        $truncated = count($matched) > 60;
-
         return [
-            'q'         => $q,
-            'digits'    => $digits,
-            'patterns'  => $patterns,
-            'numbers'   => array_slice($matched, 0, 60),
-            'truncated' => $truncated,
+            'q'        => $q,
+            'digits'   => $digits,
+            'patterns' => $patterns,
+            'numbers'  => $matched,
         ];
     }
 

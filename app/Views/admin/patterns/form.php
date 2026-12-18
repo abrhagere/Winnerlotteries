@@ -173,6 +173,7 @@ $choice = $field('pattern_choice', '021');
             <?php endforeach ?>
         </tbody>
     </table>
+    <?= view('partials/pager', ['page' => $page ?? 1, 'pages' => $pages ?? 1]) ?>
 <?php else : ?>
     <script>
         (function () {

@@ -14,6 +14,7 @@
                 <?= view('partials/news_card', ['story' => $story]) ?>
             <?php endforeach ?>
         </div>
+        <?= view('partials/pager', ['page' => $page, 'pages' => $pages]) ?>
     <?php endif ?>
 </section>
 <?= $this->endSection() ?>

@@ -11,9 +11,13 @@ class Patterns extends BaseController
 {
     public function index(): string
     {
+        $slice = page_slice(service('numberShop')->patterns(), (int) $this->request->getGet('page'), 10);
+
         return view('admin/patterns/index', [
             'title'    => 'Tickets',
-            'patterns' => service('numberShop')->patterns(),
+            'patterns' => $slice['rows'],
+            'page'     => $slice['page'],
+            'pages'    => $slice['pages'],
         ]);
     }
 
@@ -56,6 +60,9 @@ class Patterns extends BaseController
             return redirect()->to(site_url('admin/patterns'))->with('errors', ['Those tickets are not on the desk.']);
         }
 
+        $slice = page_slice($pattern['numbers'], (int) $this->request->getGet('page'), 20);
+        $pattern['numbers'] = $slice['rows'];
+
         return view('admin/patterns/form', [
             'title'   => 'Tickets ' . $pattern['pattern'],
             'pattern' => $pattern,
@@ -63,6 +70,8 @@ class Patterns extends BaseController
             'prices'  => service('settings')->prices(),
             'prizes'  => service('settings')->prizes(),
             'pay'     => service('settings')->pay(),
+            'page'    => $slice['page'],
+            'pages'   => $slice['pages'],
         ]);
     }
 

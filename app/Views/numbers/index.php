@@ -16,14 +16,12 @@
 
     <?php if ($numbers !== []) : ?>
         <h2>Tickets</h2>
-        <?php if ($truncated) : ?>
-            <p class="hint">Showing the first 60. Add more of the number to narrow the list.</p>
-        <?php endif ?>
         <div class="ticket-list">
             <?php foreach ($numbers as $ticket) : ?>
                 <?= view('partials/ticket_line', ['ticket' => $ticket]) ?>
             <?php endforeach ?>
         </div>
+        <?= view('partials/pager', ['page' => $page, 'pages' => $pages, 'query' => ['q' => $q]]) ?>
     <?php endif ?>
 
     <?php if ($winners !== []) : ?>

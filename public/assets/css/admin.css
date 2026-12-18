@@ -560,6 +560,44 @@ form.stack > label { margin-bottom: 0; }
     .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 }
 
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 18px;
+}
+
+.pager a,
+.pager span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pager a:hover { border-color: var(--gold); color: var(--gold); }
+
+.pager [aria-current="page"] {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+}
+
+.pager-gap {
+    min-width: 24px;
+    border: 0;
+    background: transparent;
+}
+
 @media (min-width: 720px) {
     .setting-pay { grid-template-columns: 1fr 1fr auto; }
 

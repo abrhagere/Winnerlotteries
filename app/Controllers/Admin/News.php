@@ -9,9 +9,13 @@ class News extends BaseController
 {
     public function index(): string
     {
+        $slice = page_slice(service('office')->news(), (int) $this->request->getGet('page'), 10);
+
         return view('admin/news/index', [
             'title' => 'News',
-            'news'  => service('office')->news(),
+            'news'  => $slice['rows'],
+            'page'  => $slice['page'],
+            'pages' => $slice['pages'],
         ]);
     }
 

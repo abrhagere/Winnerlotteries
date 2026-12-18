@@ -90,6 +90,28 @@ if (! function_exists('place_label')) {
     }
 }
 
+if (! function_exists('page_slice')) {
+    /**
+     * @param list<mixed> $rows
+     *
+     * @return array{rows: list<mixed>, page: int, pages: int, total: int}
+     */
+    function page_slice(array $rows, int $page, int $perPage): array
+    {
+        $perPage = max(1, $perPage);
+        $total   = count($rows);
+        $pages   = max(1, (int) ceil($total / $perPage));
+        $page    = min(max($page, 1), $pages);
+
+        return [
+            'rows'  => array_slice($rows, ($page - 1) * $perPage, $perPage),
+            'page'  => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ];
+    }
+}
+
 if (! function_exists('pay_method')) {
     function pay_method(?string $method): string
     {

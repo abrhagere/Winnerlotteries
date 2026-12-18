@@ -11,26 +11,28 @@ class Numbers extends BaseController
 {
     public function index(): string
     {
-        $q = mb_substr(trim((string) $this->request->getGet('q')), 0, 80);
+        $q     = mb_substr(trim((string) $this->request->getGet('q')), 0, 80);
+        $page  = (int) $this->request->getGet('page');
 
         if ($q === '') {
-            $numbers   = service('numberShop')->onSaleTickets();
-            $truncated = false;
-            $winners   = [];
+            $matched = service('numberShop')->onSaleTickets();
+            $winners = [];
         } else {
-            $result    = service('numberShop')->search($q, null);
-            $numbers   = $result['numbers'];
-            $truncated = $result['truncated'];
-            $winners   = service('winnerBoard')->search($q);
+            $matched = service('numberShop')->search($q, null)['numbers'];
+            $winners = service('winnerBoard')->search($q);
         }
+
+        $slice = page_slice($matched, $page, 12);
 
         return view('numbers/index', [
             'title'       => 'Search',
             'description' => 'Search Winner Lottery tickets the desk has generated.',
             'q'           => $q,
-            'numbers'     => $numbers,
+            'numbers'     => $slice['rows'],
             'winners'     => $winners,
-            'truncated'   => $truncated,
+            'page'        => $slice['page'],
+            'pages'       => $slice['pages'],
+            'total'       => $slice['total'],
         ]);
     }
 
@@ -42,10 +44,19 @@ class Numbers extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
+        $available = array_values(array_filter(
+            $pattern['numbers'],
+            static fn (array $number): bool => ($number['status'] ?? '') === 'available'
+        ));
+        $slice = page_slice($available, (int) $this->request->getGet('page'), 24);
+        $pattern['numbers'] = $slice['rows'];
+
         return view('numbers/pattern', [
             'title'       => 'Pattern ' . $pattern['pattern'],
             'description' => 'Prize, deadline, and tickets for pattern ' . $pattern['pattern'] . '.',
             'pattern'     => $pattern,
+            'page'        => $slice['page'],
+            'pages'       => $slice['pages'],
         ]);
     }
 
