@@ -50,6 +50,8 @@ require FCPATH . '../app/Config/Paths.php';
 
 $paths = new Config\Paths();
 
+require FCPATH . '../app/Config/PromoteEnv.php';
+
 // LOAD THE FRAMEWORK BOOTSTRAP FILE
 require $paths->systemDirectory . '/Boot.php';
 
