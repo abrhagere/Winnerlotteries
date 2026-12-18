@@ -18,7 +18,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $root = dirname(__DIR__);
-$envFile = $root . '/.env';
+$envFile = adoptEnv($root);
 $sqlFile = __DIR__ . '/mysql.sql';
 
 line('Winner Lottery deploy');
@@ -221,6 +221,48 @@ function documentExists(mysqli $mysqli, string $name): bool
     $result = mysqli_query($mysqli, "SELECT name FROM documents WHERE name = '{$name}'");
 
     return $result !== false && mysqli_fetch_assoc($result) !== null;
+}
+
+function adoptEnv(string $root): string
+{
+    $dot = $root . '/.env';
+    $plain = $root . '/env';
+    $dotEnv = is_file($dot) ? parseEnv($dot) : [];
+    $plainEnv = is_file($plain) ? parseEnv($plain) : [];
+    $merged = $dotEnv;
+
+    foreach ($plainEnv as $key => $value) {
+        if (trim($value) !== '') {
+            $merged[$key] = $value;
+        }
+    }
+
+    $hadDatabase = trim($dotEnv['database.default.database'] ?? '') !== '';
+    $hasDatabase = trim($merged['database.default.database'] ?? '') !== '';
+
+    if ($merged !== [] && (! is_file($dot) || (! $hadDatabase && $hasDatabase))) {
+        writeEnv($dot, $merged);
+        line('Copied public_html/env to public_html/.env');
+    }
+
+    return $dot;
+}
+
+function writeEnv(string $path, array $vars): void
+{
+    $lines = [];
+
+    foreach ($vars as $key => $value) {
+        $value = (string) $value;
+
+        if (preg_match('/[\s#\'"]/', $value)) {
+            $value = "'" . str_replace("'", "\\'", $value) . "'";
+        }
+
+        $lines[] = $key . ' = ' . $value;
+    }
+
+    file_put_contents($path, implode("\n", $lines) . "\n");
 }
 
 function parseEnv(string $path): array
