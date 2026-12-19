@@ -5,7 +5,7 @@
     <title>Page not found · Winner Lottery</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="/assets/images/winner-lottery-mark.png" type="image/png">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="/assets/css/app.css?v=<?= is_file(FCPATH . 'assets/css/app.css') ? filemtime(FCPATH . 'assets/css/app.css') : time() ?>">
 </head>
 <body>
     <main class="wrap page-hero">

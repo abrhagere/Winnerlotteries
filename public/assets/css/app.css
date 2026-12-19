@@ -105,16 +105,17 @@ h1, h2, h3 {
     min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
+    background: #0b2f8a;
+    color: #f6d98a;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
+    border: 1px solid #e0b03a;
 }
 
 .account-menu summary::-webkit-details-marker { display: none; }
 
-.account-menu summary:hover { background: rgba(255, 255, 255, 0.28); }
+.account-menu summary:hover { background: #123a9e; color: #f6d98a; }
 
 .header-login {
     display: inline-flex;
@@ -129,6 +130,10 @@ h1, h2, h3 {
 }
 
 .header-login:hover { filter: brightness(1.05); color: #0b2f8a; }
+
+@media (max-width: 959px) {
+    .header-login { display: none; }
+}
 
 .account-panel {
     position: absolute;
@@ -246,7 +251,7 @@ h1, h2, h3 {
 
 .nav-links a[aria-current="page"] { color: #0b2f8a; background: #e0b03a; }
 
-.site-header .nav-toggle span:not(.sr-only) { background: #fff; }
+.site-header .nav-toggle span:not(.sr-only) { background: #f6d98a; }
 
 .field input, .field select, .btn {
     font: inherit;

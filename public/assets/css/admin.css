@@ -75,17 +75,18 @@ body.desk {
     min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
+    background: #0b2f8a;
+    color: #f6d98a;
     font: inherit;
     font-weight: 600;
+    border: 1px solid #e0b03a;
     cursor: pointer;
     list-style: none;
 }
 
 .account-menu summary::-webkit-details-marker { display: none; }
 
-.account-menu summary:hover { background: rgba(255, 255, 255, 0.28); }
+.account-menu summary:hover { background: #123a9e; color: #f6d98a; }
 
 .account-panel {
     position: absolute;
@@ -296,8 +297,8 @@ th { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 
 .actions form { margin: 0; }
 
-.actions button { background: var(--teal); }
-.actions button.danger { background: #8d3b32; }
+.actions button { background: #0b2f8a; color: #f6d98a; }
+.actions button.danger { background: #8d3b32; color: #fff; }
 
 .pill {
     display: inline-block;
@@ -428,20 +429,20 @@ button.pattern-chip {
     margin: -18px -18px 2px;
     padding: 16px 18px;
     background: #0b2f8a;
-    color: #fff;
+    color: #f6d98a;
     border-radius: 12px 12px 0 0;
 }
 
 .form-head h1 {
     margin: 0;
-    color: #fff;
+    color: #f6d98a;
     font-family: var(--sans);
     font-size: 1.35rem;
     font-weight: 600;
     letter-spacing: -0.02em;
 }
 
-.form-head p { margin: 4px 0 0; color: rgba(255, 255, 255, 0.88); }
+.form-head p { margin: 4px 0 0; color: #f6d98a; }
 
 form.stack [hidden] { display: none; }
 
@@ -509,7 +510,7 @@ form.stack > label { margin-bottom: 0; }
 
 .inline-danger { background: transparent; border: 0; padding-left: 0; }
 
-.inline-danger button { background: #8d3b32; }
+.inline-danger button { background: #8d3b32; color: #fff; }
 
 .note { padding: 12px 14px; border-radius: 14px; margin: 0 0 16px; }
 .note p { margin: 0; }
@@ -655,7 +656,7 @@ form.stack > label { margin-bottom: 0; }
 
 .setting-row button { width: 100%; }
 
-.setting-row button.danger { background: #8d3b32; }
+.setting-row button.danger { background: #8d3b32; color: #fff; }
 
 .setting-row.add { margin-top: 4px; padding-top: 12px; border-top: 1px solid #e6eeea; }
 
@@ -765,7 +766,7 @@ form.stack > label { margin-bottom: 0; }
 .pager [aria-current="page"] {
     background: var(--gold);
     border-color: var(--gold);
-    color: #fff;
+    color: #0b2f8a;
 }
 
 .pager-gap {
