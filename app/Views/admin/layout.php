@@ -18,7 +18,7 @@ $nav = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= esc($title ?? 'Desk') ?> · Winner Lottery</title>
-    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" type="image/jpeg">
+    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Noto+Sans+Ethiopic:wght@500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/admin.css') ?>">
@@ -27,8 +27,8 @@ $nav = [
     <aside class="desk-side">
         <div class="desk-bar">
             <a class="desk-brand" href="<?= site_url('admin') ?>">
-                <img src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="36" height="36">
-                <span>Winner Lottery <small lang="am">ዊነር ሎተሪ</small></span>
+                <img src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="132" height="98">
+                <small lang="am">ዊነር ሎተሪ</small>
             </a>
             <details class="account-menu">
                 <summary>

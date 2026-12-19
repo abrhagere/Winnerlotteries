@@ -2,11 +2,8 @@
     <div class="wrap footer-grid">
         <div>
             <div class="footer-lockup">
-                <img class="brand-mark footer-mark" src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="52" height="52">
-                <p class="brand-name footer-brand">
-                    <span class="brand-en">Winner <em>Lottery</em></span>
-                    <span class="brand-am" lang="am">ዊነር ሎተሪ</span>
-                </p>
+                <img class="footer-logo" src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="168" height="125">
+                <p class="brand-am footer-am" lang="am">ዊነር ሎተሪ</p>
             </div>
             <p>Number tickets from Winner Lottery, ዊነር ሎተሪ. Search a ticket, choose one, and pay.</p>
         </div>

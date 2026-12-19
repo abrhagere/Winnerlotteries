@@ -2,11 +2,7 @@
 <header class="site-header">
     <div class="header-bar">
         <a class="brand" href="<?= site_url('/') ?>">
-            <img class="brand-mark" src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="44" height="44">
-            <span class="brand-name">
-                <span class="brand-en">Winner <em>Lottery</em></span>
-                <span class="brand-am" lang="am">ዊነር ሎተሪ</span>
-            </span>
+            <img class="brand-logo" src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="150" height="111">
         </a>
         <div class="header-tools">
             <details class="account-menu">

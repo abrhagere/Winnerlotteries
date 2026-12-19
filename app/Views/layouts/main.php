@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= esc($title ?? 'Winner Lottery') ?></title>
     <meta name="description" content="<?= esc($description ?? 'Search Winner Lottery tickets, names, and cities, then buy a number.') ?>">
-    <meta name="theme-color" content="#0e6b45">
-    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" type="image/jpeg">
+    <meta name="theme-color" content="#0b2f8a">
+    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;0,9..144,650;1,9..144,560&family=Noto+Sans+Ethiopic:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">

@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <section class="auth-stage">
     <div class="auth-card">
-        <img class="auth-mark" src="<?= base_url('assets/images/winner-lottery-mark.jpg?v=2') ?>" alt="" width="56" height="56">
+        <img class="auth-mark" src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="180" height="134">
         <h1>Register</h1>
         <p class="auth-lead">Register once with your phone. The next time you book a ticket, sign in with that same number.</p>
         <?php if (session('notice')) : ?>

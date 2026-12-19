@@ -4,10 +4,12 @@
     <meta charset="utf-8">
     <title>Page not found · Winner Lottery</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/assets/images/winner-lottery-mark.png" type="image/png">
     <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <main class="wrap page-hero">
+        <p><img class="auth-mark" src="/assets/images/winner-lottery-logo.png" alt="Winner Lottery" width="180" height="134"></p>
         <p class="eyebrow">404</p>
         <h1>That page is not in the draw.</h1>
         <p class="lede">The address does not match a game, a result, or a guide.</p>
