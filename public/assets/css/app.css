@@ -1777,6 +1777,8 @@ h1, h2, h3 {
 
     .nav-links a { min-height: 0; padding: 8px 10px; border-radius: 999px; }
 
+    .nav-links .nav-login { display: none; }
+
     .hero::before { display: block; }
 
     .hero .hero-grid {

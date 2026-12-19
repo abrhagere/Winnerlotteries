@@ -35,6 +35,9 @@
             <a href="<?= site_url('winners') ?>" <?= $uri === 'winners' ? 'aria-current="page"' : '' ?>>Winners</a>
             <a href="<?= site_url('news') ?>" <?= $uri === 'news' || str_starts_with($uri, 'news/') ? 'aria-current="page"' : '' ?>>News</a>
             <a href="<?= site_url('how-to-play') ?>" <?= $uri === 'how-to-play' ? 'aria-current="page"' : '' ?>>How to book</a>
+            <?php if (! session('customer_id')) : ?>
+                <a class="nav-login" href="<?= site_url('account/login') ?>" <?= str_starts_with($uri, 'account/login') || str_starts_with($uri, 'account/register') ? 'aria-current="page"' : '' ?>>Login</a>
+            <?php endif ?>
         </nav>
     </div>
 </header>
