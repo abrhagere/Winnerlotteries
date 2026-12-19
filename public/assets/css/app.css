@@ -115,6 +115,20 @@ h1, h2, h3 {
 
 .account-menu summary:hover { background: rgba(255, 255, 255, 0.28); }
 
+.header-login {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.header-login:hover { background: rgba(255, 255, 255, 0.28); color: #fff; }
+
 .account-panel {
     position: absolute;
     right: 0;
