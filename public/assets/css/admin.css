@@ -2,7 +2,7 @@
     --ink: #0c1630;
     --cream: #f3f5fb;
     --paper: #ffffff;
-    --gold: #0b2f8a;
+    --gold: #d4a017;
     --muted: #5c6b64;
     --teal: #1d6a62;
     --line: rgba(12, 22, 48, 0.12);
@@ -172,7 +172,7 @@ body.desk {
 
 .desk-nav a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
-.desk-nav a[aria-current="page"] { background: #fff; color: #0b2f8a; }
+.desk-nav a[aria-current="page"] { background: #e0b03a; color: #0b2f8a; }
 
 .desk-side-foot {
     margin-top: 0;
@@ -277,8 +277,8 @@ button, .button {
     border-radius: 10px;
     min-height: 44px;
     padding: 10px 16px;
-    background: linear-gradient(90deg, #2f62d6, #071a4a);
-    color: #fff;
+    background: linear-gradient(180deg, #f6d98a, #d4a017);
+    color: #0b2f8a;
     font: inherit;
     cursor: pointer;
     text-decoration: none;
@@ -313,7 +313,7 @@ th { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
 form.stack, .login-card {
     background: #fff;
     border: 1px solid #e6eeea;
-    border-top: 4px solid #0b2f8a;
+    border-top: 4px solid #d4a017;
     box-shadow: 0 12px 32px rgba(11, 47, 138, 0.08);
 }
 
@@ -613,9 +613,9 @@ form.stack > label { margin-bottom: 0; }
 }
 
 .setting-tabs a[aria-current="page"] {
-    background: #0b2f8a;
-    border-color: #0b2f8a;
-    color: #fff;
+    background: #e0b03a;
+    border-color: #d4a017;
+    color: #0b2f8a;
 }
 
 .settings section {
@@ -705,10 +705,10 @@ form.stack > label { margin-bottom: 0; }
     }
 
     .desk .account-menu summary {
-        background: #fff;
+        background: linear-gradient(180deg, #f6d98a, #e0b03a);
         color: #0b2f8a;
-        border: 1px solid #e6eeea;
-        box-shadow: 0 8px 20px rgba(11, 47, 138, 0.08);
+        border: 1px solid #d4a017;
+        box-shadow: 0 8px 20px rgba(184, 134, 11, 0.18);
     }
 
     .desk-nav {
