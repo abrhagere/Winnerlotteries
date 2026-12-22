@@ -66,6 +66,7 @@ $used = is_array($used ?? null) ? $used : [];
             </label>
             <button type="submit" data-approve-button>Approve and mark ready</button>
         </form>
+        <p class="note bad approval-ft-error" data-approve-error hidden role="alert"></p>
         <p class="muted">Each FT can approve only one ticket. Approving tells the buyer in the app and by SMS.</p>
         <form method="post" action="<?= site_url('admin/approvals/' . $number['id'] . '/reject') ?>" onsubmit="return confirm('Reject this receipt and put the number back on sale?')">
             <?= csrf_field() ?>

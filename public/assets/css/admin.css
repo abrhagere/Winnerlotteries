@@ -932,6 +932,11 @@ form.stack > label { margin-bottom: 0; }
     font-weight: 700;
 }
 
+.approval-ft-error {
+    flex: 1 0 100%;
+    margin: 8px 0 0;
+}
+
 .approval-ft-label {
     display: block;
     color: var(--muted);

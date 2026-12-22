@@ -11,6 +11,8 @@
     var dateInput = document.querySelector('[data-date-input]');
     var form = document.querySelector('[data-approve-form]');
     var approveButton = document.querySelector('[data-approve-button]');
+    var approveError = document.querySelector('[data-approve-error]');
+    var allowSubmit = false;
     var usedMap = {};
     var vendor = '/assets/ocr';
     var workerPromise = null;
@@ -215,57 +217,74 @@
         return canvas;
     }
 
-    function showUsed(ticket) {
-        if (!usedNode) {
+    function showApproveError(message) {
+        if (!approveError) {
             return;
         }
 
-        if (!ticket) {
-            usedNode.hidden = true;
-            usedNode.textContent = '';
-            if (approveButton) {
-                approveButton.disabled = false;
-            }
+        if (!message) {
+            approveError.hidden = true;
+            approveError.textContent = '';
             return;
         }
 
-        usedNode.hidden = false;
-        usedNode.textContent = 'This FT was already used for ' + ticket + '.';
-        if (approveButton) {
-            approveButton.disabled = true;
-        }
+        approveError.hidden = false;
+        approveError.textContent = message;
+        approveError.scrollIntoView({ block: 'nearest' });
     }
 
-    function checkFt(ft) {
+    function showUsed(ticket) {
+        if (!ticket) {
+            if (usedNode) {
+                usedNode.hidden = true;
+                usedNode.textContent = '';
+            }
+            showApproveError('');
+            return;
+        }
+
+        if (usedNode) {
+            usedNode.hidden = false;
+            usedNode.textContent = 'FT exists already.';
+        }
+        showApproveError('FT exists already.');
+    }
+
+    function lookupFt(ft) {
         var known = usedMap[ft];
         var url;
 
         if (!ft) {
-            showUsed('');
-            return;
+            return Promise.resolve('');
         }
 
         if (known) {
-            showUsed(known);
-            return;
+            return Promise.resolve(known);
         }
 
         if (!form) {
-            return;
+            return Promise.resolve('');
         }
 
         url = form.getAttribute('data-ft-check') + '?ft=' + encodeURIComponent(ft) + '&id=' + encodeURIComponent(form.getAttribute('data-ticket-id') || '');
-        fetch(url, { credentials: 'same-origin' })
+        return fetch(url, { credentials: 'same-origin' })
             .then(function (response) { return response.json(); })
             .then(function (body) {
                 if (body && body.used) {
                     usedMap[ft] = body.ticket || 'another ticket';
-                    showUsed(usedMap[ft]);
-                } else {
-                    showUsed('');
+                    return usedMap[ft];
                 }
+                return '';
             })
-            .catch(function () {});
+            .catch(function () {
+                return '';
+            });
+    }
+
+    function checkFt(ft) {
+        lookupFt(ft).then(function (ticket) {
+            showUsed(ticket);
+        });
     }
 
     function fillFields(found) {
@@ -470,6 +489,38 @@
         });
         ftInput.addEventListener('blur', function () {
             checkFt(ftInput.value.trim().toUpperCase());
+        });
+        ftInput.addEventListener('input', function () {
+            showUsed('');
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', function (event) {
+            var ft;
+
+            if (allowSubmit) {
+                return;
+            }
+
+            event.preventDefault();
+            if (!form.reportValidity()) {
+                return;
+            }
+            ft = ftInput ? ftInput.value.trim().toUpperCase() : '';
+            if (ftInput) {
+                ftInput.value = ft;
+            }
+
+            lookupFt(ft).then(function (ticket) {
+                if (ticket) {
+                    showUsed(ticket);
+                    return;
+                }
+
+                allowSubmit = true;
+                form.submit();
+            });
         });
     }
 

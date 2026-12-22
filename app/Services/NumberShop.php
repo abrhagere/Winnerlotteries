@@ -1092,7 +1092,7 @@ final class NumberShop
                     }
 
                     if ($this->ticketFt($existing) === $ft) {
-                        return 'That FT was already used for ' . ticket_no((string) $existing['number']) . '. Each FT can approve only one ticket.';
+                        return 'FT exists already. It was used for ' . ticket_no((string) $existing['number']) . '.';
                     }
                 }
             }
