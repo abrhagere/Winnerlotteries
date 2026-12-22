@@ -32,7 +32,6 @@ $nav = [
                 <small lang="am">ዊነር ሎተሪ</small>
             </a>
             <div class="desk-tools">
-            <?= $this->include('partials/theme_toggle') ?>
             <details class="account-menu">
                 <summary>
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.4 8.8a.5.5 0 0 0 .1.6l2 1.6a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z"/></svg>
@@ -41,6 +40,7 @@ $nav = [
                 <div class="account-panel">
                     <p><?= esc((string) session('admin_name')) ?></p>
                     <a href="<?= site_url('/') ?>">Public site</a>
+                    <?= $this->include('partials/theme_toggle') ?>
                     <a href="<?= site_url('admin/logout') ?>">Sign out</a>
                 </div>
             </details>

@@ -153,6 +153,13 @@ body.desk {
 
 .account-panel a:hover { background: #e8eefc; color: #0b2f8a; }
 
+.login-settings {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 30;
+}
+
 .desk-brand {
     display: flex;
     align-items: center;
@@ -836,6 +843,24 @@ form.stack > label { margin-bottom: 0; }
 
 .theme-toggle:hover { background: var(--ground-hover); color: var(--on-ground); }
 
+.account-panel .theme-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.account-panel .theme-toggle:hover {
+    background: #e8eefc;
+    color: #0b2f8a;
+}
+
 .theme-toggle-swatch {
     width: 16px;
     height: 16px;
@@ -850,34 +875,111 @@ form.stack > label { margin-bottom: 0; }
     gap: 8px;
 }
 
-.login-body .theme-toggle {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-}
-
-@media (max-width: 959px) {
-    .desk .theme-toggle [data-theme-label] {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-    }
-
-    .desk .theme-toggle { padding: 0; width: 40px; justify-content: center; }
-}
-
 @media (min-width: 960px) {
-    .desk .theme-toggle {
-        position: fixed;
-        top: 18px;
-        right: 148px;
-        z-index: 6;
-        background: linear-gradient(180deg, var(--btn-from), var(--accent));
-        color: var(--on-accent);
-        border-color: var(--accent);
+    .desk-main { padding-right: 168px; }
+}
+
+.approval-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px 20px 20px;
+}
+
+.approval-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.approval-card h1 { margin: 0 0 8px; }
+
+.approval-ft {
+    flex: none;
+    min-width: 168px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #f4f7fd;
+    text-align: right;
+}
+
+.approval-ft-label {
+    display: block;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.approval-ft-copy {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0b2f8a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.approval-ft-copy [data-ft-value] {
+    user-select: all;
+}
+
+.approval-ft-copy small {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.approval-ft-copy.is-copied small { color: #0b2f8a; }
+
+.approval-meta {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.approval-meta div { margin: 0; }
+
+.receipt-full-wrap {
+    margin-top: 8px;
+    padding: 12px;
+    border-radius: 16px;
+    background: #f7f8fc;
+    overflow: auto;
+}
+
+.receipt-full {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    background: #fff;
+}
+
+.receipt-pdf {
+    display: block;
+    width: 100%;
+    min-height: 80vh;
+    border: 0;
+    background: #fff;
+}
+
+@media (max-width: 720px) {
+    .approval-card-head {
+        flex-direction: column;
     }
 
-    .desk-main { padding-right: 280px; }
+    .approval-ft {
+        width: 100%;
+        text-align: left;
+    }
+
+    .approval-ft-copy { align-items: flex-start; }
 }

@@ -219,6 +219,13 @@ h1, h2, h3 {
 
 .account-panel a:hover { background: #e8eefc; color: var(--brand); }
 
+.page-settings {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 30;
+}
+
 .header-rest {
     display: none;
     align-items: stretch;
@@ -1918,13 +1925,6 @@ h1, h2, h3 {
     }
 }
 
-body > .theme-toggle {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    z-index: 30;
-}
-
 .theme-toggle {
     display: inline-flex;
     align-items: center;
@@ -1942,28 +1942,35 @@ body > .theme-toggle {
 
 .theme-toggle:hover { background: var(--ground-hover); color: var(--on-ground); }
 
+.account-panel .theme-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.account-panel .theme-toggle:hover {
+    background: #e8eefc;
+    color: var(--brand);
+}
+
 .theme-toggle-swatch {
     width: 16px;
     height: 16px;
+    flex: none;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--accent) 50%, var(--on-accent) 50%);
-    box-shadow: inset 0 0 0 1px var(--on-ground);
+    box-shadow: inset 0 0 0 1px currentColor;
 }
 
 html[data-theme="gold"] .hero::before {
     -webkit-text-stroke-color: rgba(11, 47, 138, 0.18);
-}
-
-@media (max-width: 959px) {
-    .theme-toggle [data-theme-label] {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-    }
-
-    .theme-toggle { padding: 0; width: 40px; justify-content: center; }
 }
 
 .install-popup {
