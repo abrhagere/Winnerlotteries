@@ -44,3 +44,18 @@ Options -Indexes
 # Disable server signature start
 ServerSignature Off
 # Disable server signature end
+
+<IfModule mod_mime.c>
+	AddType application/manifest+json .webmanifest
+	AddType text/javascript .js
+</IfModule>
+
+<IfModule mod_headers.c>
+	<Files "sw.js">
+		Header set Cache-Control "no-cache"
+		Header set Service-Worker-Allowed "/"
+	</Files>
+	<Files "manifest.webmanifest">
+		Header set Cache-Control "no-cache"
+	</Files>
+</IfModule>

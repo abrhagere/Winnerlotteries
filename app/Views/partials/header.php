@@ -21,6 +21,7 @@
             <?php else : ?>
                 <a class="header-login" href="<?= site_url('account/login') ?>">Login</a>
             <?php endif ?>
+            <?= $this->include('partials/theme_toggle') ?>
             <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
                 <span class="sr-only">Menu</span>
                 <span></span>
@@ -38,6 +39,7 @@
             <?php if (! session('customer_id')) : ?>
                 <a class="nav-login" href="<?= site_url('account/login') ?>" <?= str_starts_with($uri, 'account/login') || str_starts_with($uri, 'account/register') ? 'aria-current="page"' : '' ?>>Login</a>
             <?php endif ?>
+            <button class="nav-install" type="button" data-install-app hidden>Install app</button>
         </nav>
     </div>
 </header>

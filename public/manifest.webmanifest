@@ -1,0 +1,55 @@
+{
+    "id": "/",
+    "name": "Winner Lottery",
+    "short_name": "Winner",
+    "description": "Search Winner Lottery tickets, names, and cities, then buy a number.",
+    "lang": "en",
+    "dir": "ltr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#0b2f8a",
+    "theme_color": "#0b2f8a",
+    "categories": ["shopping", "entertainment"],
+    "icons": [
+        {
+            "src": "/assets/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/assets/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/assets/icons/icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/assets/icons/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Numbers",
+            "short_name": "Numbers",
+            "url": "/numbers",
+            "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Winners",
+            "short_name": "Winners",
+            "url": "/winners",
+            "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}

@@ -13,6 +13,7 @@
             <a href="<?= site_url('winners') ?>">Winners</a>
             <a href="<?= site_url('news') ?>">News</a>
             <a href="<?= site_url('how-to-play') ?>">How to play</a>
+            <button class="footer-install" type="button" data-install-app hidden>Install app</button>
             <a href="<?= site_url('admin') ?>">Admin</a>
         </div>
         <div>

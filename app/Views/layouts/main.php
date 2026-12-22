@@ -6,6 +6,8 @@
     <title><?= esc($title ?? 'Winner Lottery') ?></title>
     <meta name="description" content="<?= esc($description ?? 'Search Winner Lottery tickets, names, and cities, then buy a number.') ?>">
     <meta name="theme-color" content="#0b2f8a">
+    <?= $this->include('partials/theme_boot') ?>
+    <?= $this->include('partials/pwa_head') ?>
     <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +21,9 @@
         <?= $this->renderSection('content') ?>
     </main>
     <?= $this->include('partials/footer') ?>
+    <?= $this->include('partials/install_banner') ?>
+    <script src="<?= base_url('assets/js/theme.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/theme.js') ?>"></script>
     <script src="<?= base_url('assets/js/app.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/app.js') ?>"></script>
+    <script src="<?= base_url('assets/js/pwa.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/pwa.js') ?>"></script>
 </body>
 </html>
