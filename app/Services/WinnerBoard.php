@@ -139,6 +139,23 @@ final class WinnerBoard
         return count($this->read());
     }
 
+    public function matches(string $number): bool
+    {
+        $digits = preg_replace('/\D/', '', $number) ?? '';
+
+        if ($digits === '') {
+            return false;
+        }
+
+        foreach ($this->read() as $row) {
+            if ((string) $row['number'] === $digits) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @param array<string, mixed> $input
      *

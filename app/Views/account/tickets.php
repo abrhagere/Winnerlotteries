@@ -23,7 +23,7 @@
                 <article class="number-option">
                     <b><?= esc(ticket_no($ticket['number'])) ?></b>
                     <span><?= esc(etb((int) $ticket['price'])) ?> · Prize <?= esc(etb((int) $ticket['prize'])) ?></span>
-                    <span><?= $ticket['status'] === 'ready' ? 'Ready' : 'Waiting for approval' ?></span>
+                    <span><?= service('winnerBoard')->matches((string) $ticket['number']) ? 'Won' : ($ticket['status'] === 'ready' ? 'Ready' : 'Waiting for approval') ?></span>
                     <a class="btn btn-gold" href="<?= site_url('numbers/' . $ticket['id'] . '/ticket') ?>">Open</a>
                 </article>
             <?php endforeach ?>

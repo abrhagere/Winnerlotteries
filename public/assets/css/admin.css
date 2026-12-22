@@ -897,11 +897,39 @@ form.stack > label { margin-bottom: 0; }
 
 .approval-ft {
     flex: none;
-    min-width: 168px;
+    min-width: 220px;
+    max-width: 280px;
     padding: 10px 12px;
     border-radius: 14px;
     background: #f4f7fd;
     text-align: right;
+}
+
+.approval-ft-meta {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 0;
+}
+
+.approval-ft-meta div { margin: 0; }
+
+.approval-ft-meta dt {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.approval-ft-meta dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+}
+
+.approval-ft-used {
+    margin: 8px 0 0;
+    color: #8d3b32;
+    font-size: 0.82rem;
+    font-weight: 700;
 }
 
 .approval-ft-label {
@@ -921,6 +949,11 @@ form.stack > label { margin-bottom: 0; }
     padding: 0;
     border: 0;
     background: none;
+}
+
+.approval-ft-copy[hidden] {
+    display: none;
+}
     color: #0b2f8a;
     font: inherit;
     font-weight: 700;
@@ -982,6 +1015,8 @@ form.stack > label { margin-bottom: 0; }
     }
 
     .approval-ft-copy { align-items: flex-start; }
+
+    .approval-ft { max-width: none; }
 }
 
 .approval-actions {
@@ -1012,6 +1047,9 @@ form.stack > label { margin-bottom: 0; }
     border: 1px solid var(--line);
     border-radius: 10px;
     font: inherit;
+}
+
+.approval-ft-field input[name="ft"] {
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -1068,6 +1106,60 @@ button.ghost {
 .pill.pending { background: #f8e3c4; }
 .pill.sold { background: #d7efe4; }
 .pill.unsold { background: #e8eefc; }
+.pill.pass { background: #d7efe4; }
+.pill.warn { background: #f8e3c4; }
+.pill.fail { background: #f4d0cb; }
+
+.tester-stats .tester-stat {
+    display: block;
+    padding: 16px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.tester-stats .tester-stat strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.45rem;
+}
+
+.tester-stat.is-pass { border-color: #9dccb4; }
+.tester-stat.is-warn { border-color: #e0b03a; }
+.tester-stat.is-fail { border-color: #c46a60; }
+
+.tester-group + .tester-group { margin-top: 16px; }
+
+.tester-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tester-list li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.tester-list li:last-child { border-bottom: 0; }
+
+.tester-list p { margin: 4px 0 0; }
+
+.tester-logs {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.tester-logs li {
+    margin: 0 0 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
 
 .panel table {
     border: 0;

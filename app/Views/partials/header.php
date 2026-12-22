@@ -7,6 +7,14 @@
         <div class="header-tools">
             <?php if (! session('customer_id')) : ?>
                 <a class="header-login" href="<?= site_url('account/login') ?>">Login</a>
+            <?php else : ?>
+                <?php $unread = service('notices')->unread((int) session('customer_id'), (string) session('customer_phone')); ?>
+                <a class="notice-bell" href="<?= site_url('account/notices') ?>" aria-label="<?= $unread > 0 ? $unread . ' unread notifications' : 'Notifications' ?>">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22Zm7-6.2V11a7 7 0 0 0-5.2-6.7V3.6a1.8 1.8 0 1 0-3.6 0v.7A7 7 0 0 0 5 11v4.8L3.4 17.4V19h17.2v-1.6L19 15.8Z"/></svg>
+                    <?php if ($unread > 0) : ?>
+                        <span class="notice-count"><?= $unread > 9 ? '9+' : (int) $unread ?></span>
+                    <?php endif ?>
+                </a>
             <?php endif ?>
             <details class="account-menu">
                 <summary>
@@ -18,6 +26,7 @@
                         <p><?= esc((string) session('customer_name')) ?></p>
                         <a href="<?= site_url('account/profile') ?>">Profile</a>
                         <a href="<?= site_url('account/tickets') ?>">My tickets</a>
+                        <a href="<?= site_url('account/notices') ?>">Notifications</a>
                     <?php endif ?>
                     <?= $this->include('partials/theme_toggle') ?>
                     <?php if (session('customer_id')) : ?>

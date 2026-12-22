@@ -283,6 +283,21 @@ class Account extends BaseController
         ]);
     }
 
+    public function notices(): string
+    {
+        $customer = $this->customer();
+        $id       = (int) $customer['id'];
+        $phone    = (string) $customer['phone'];
+        $rows     = service('notices')->forCustomer($id, $phone);
+        service('notices')->markAllRead($id, $phone);
+
+        return view('account/notices', [
+            'title'       => 'Notifications',
+            'description' => 'Ticket ready and winning notices.',
+            'notices'     => $rows,
+        ]);
+    }
+
     public function logout(): ResponseInterface
     {
         session()->remove(['customer_id', 'customer_name', 'customer_phone', 'customer_next', 'otp_phone', 'otp_purpose', 'otp_name']);

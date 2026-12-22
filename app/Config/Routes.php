@@ -22,6 +22,7 @@ $routes->post('account/verify', 'Account::confirm');
 $routes->post('account/resend', 'Account::resend');
 $routes->get('account/logout', 'Account::logout');
 $routes->get('account/tickets', 'Account::tickets', ['filter' => 'customer']);
+$routes->get('account/notices', 'Account::notices', ['filter' => 'customer']);
 $routes->get('account/profile', 'Account::profile', ['filter' => 'customer']);
 $routes->post('account/profile', 'Account::saveProfile', ['filter' => 'customer']);
 $routes->get('account/photo', 'Account::photo');
@@ -46,6 +47,7 @@ $routes->group('admin', ['filter' => 'admin'], static function ($routes) {
     $routes->post('patterns/(:num)/more', 'Admin\Patterns::more/$1');
 
     $routes->get('approvals', 'Admin\Approvals::index');
+    $routes->get('approvals/ft-check', 'Admin\Approvals::ftCheck');
     $routes->get('approvals/(:num)/receipt', 'Admin\Approvals::receipt/$1');
     $routes->get('approvals/(:num)', 'Admin\Approvals::show/$1');
     $routes->post('approvals/(:num)/approve', 'Admin\Approvals::approve/$1');
@@ -55,6 +57,8 @@ $routes->group('admin', ['filter' => 'admin'], static function ($routes) {
     $routes->get('reports/excel', 'Admin\Reports::excel');
     $routes->get('reports/pdf', 'Admin\Reports::pdf');
     $routes->get('reports/csv', 'Admin\Reports::csv');
+
+    $routes->get('tester', 'Admin\Tester::index');
 
     $routes->get('winners', 'Admin\Winners::index');
     $routes->get('winners/tickets', 'Admin\Winners::tickets');

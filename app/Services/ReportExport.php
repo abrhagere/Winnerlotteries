@@ -47,7 +47,7 @@ final class ReportExport
         }
 
         fputcsv($handle, []);
-        fputcsv($handle, ['Ticket', 'Pattern', 'Status', 'Buyer', 'Phone', 'Price (ETB)', 'FT', 'Submitted', 'Approved']);
+        fputcsv($handle, ['Ticket', 'Pattern', 'Status', 'Buyer', 'Phone', 'Price (ETB)', 'FT', 'Sender', 'Paid on', 'Submitted', 'Approved']);
 
         foreach ($report['tickets'] as $ticket) {
             fputcsv($handle, [
@@ -58,6 +58,8 @@ final class ReportExport
                 $ticket['buyer_phone'],
                 $ticket['price'],
                 $ticket['ft'],
+                $ticket['sender_name'] ?? '',
+                $ticket['paid_on'] ?? '',
                 $ticket['bought_at'],
                 $ticket['approved_at'],
             ]);
@@ -102,7 +104,7 @@ final class ReportExport
             ];
         }
 
-        $tickets = [['Ticket', 'Pattern', 'Status', 'Buyer', 'Phone', 'Price (ETB)', 'FT', 'Submitted', 'Approved']];
+        $tickets = [['Ticket', 'Pattern', 'Status', 'Buyer', 'Phone', 'Price (ETB)', 'FT', 'Sender', 'Paid on', 'Submitted', 'Approved']];
 
         foreach ($report['tickets'] as $ticket) {
             $tickets[] = [
@@ -113,6 +115,8 @@ final class ReportExport
                 (string) ($ticket['buyer_phone'] ?? ''),
                 $ticket['price'],
                 (string) $ticket['ft'],
+                (string) ($ticket['sender_name'] ?? ''),
+                (string) ($ticket['paid_on'] ?? ''),
                 (string) ($ticket['bought_at'] ?? ''),
                 (string) ($ticket['approved_at'] ?? ''),
             ];

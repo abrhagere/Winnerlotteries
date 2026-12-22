@@ -23,9 +23,30 @@ class Approvals extends BaseController
             return redirect()->to(site_url('admin/approvals'))->with('errors', ['That receipt is not waiting for approval.']);
         }
 
+        $used = [];
+
+        foreach (service('numberShop')->report()['sold'] as $sold) {
+            if ((string) $sold['ft'] !== '') {
+                $used[(string) $sold['ft']] = ticket_no((string) $sold['number']);
+            }
+        }
+
         return view('admin/approvals/show', [
             'title'  => 'Receipt ' . ticket_no($number['number']),
             'number' => $number,
+            'used'   => $used,
+        ]);
+    }
+
+    public function ftCheck(): ResponseInterface
+    {
+        $ft    = \App\Services\NumberShop::normalizeFt((string) $this->request->getGet('ft'));
+        $owner = $ft === '' ? null : service('numberShop')->ftOwner($ft, (int) $this->request->getGet('id'));
+
+        return $this->response->setJSON([
+            'ft'     => $ft,
+            'used'   => $owner !== null,
+            'ticket' => $owner === null ? '' : ticket_no((string) $owner['number']),
         ]);
     }
 
@@ -54,17 +75,27 @@ class Approvals extends BaseController
 
     public function approve(int $id): ResponseInterface
     {
-        $ft = \App\Services\NumberShop::normalizeFt((string) $this->request->getPost('ft'));
+        $ft     = \App\Services\NumberShop::normalizeFt((string) $this->request->getPost('ft'));
+        $sender = \App\Services\NumberShop::normalizeSender((string) $this->request->getPost('sender_name'));
+        $paidOn = \App\Services\NumberShop::normalizePaidOn((string) $this->request->getPost('paid_on'));
 
         if ($ft === '') {
             return redirect()->to(site_url('admin/approvals/' . $id))->with('errors', ['Enter the FT from the receipt before approving.']);
         }
 
-        if (! service('numberShop')->approve($id, $ft)) {
-            return redirect()->to(site_url('admin/approvals'))->with('errors', ['That receipt is not waiting for approval.']);
+        $saved = service('numberShop')->approve($id, $ft, $sender, $paidOn);
+
+        if ($saved !== true) {
+            $message = is_string($saved) ? $saved : 'That receipt is not waiting for approval.';
+            $back    = str_contains($message, 'not waiting') ? site_url('admin/approvals') : site_url('admin/approvals/' . $id);
+
+            return redirect()->to($back)->with('errors', [$message]);
         }
 
-        return redirect()->to(site_url('admin/approvals'))->with('ok', 'Ticket marked ready with FT ' . $ft . '.');
+        $ticket = service('numberShop')->publicNumber($id);
+        $alert  = is_array($ticket) ? service('ticketAlerts')->ready($ticket) : 'none';
+
+        return redirect()->to(site_url('admin/approvals'))->with('ok', 'Ticket marked ready with FT ' . $ft . '. ' . $this->alertNote($alert));
     }
 
     public function reject(int $id): ResponseInterface
@@ -74,6 +105,16 @@ class Approvals extends BaseController
         }
 
         return redirect()->to(site_url('admin/approvals'))->with('ok', 'Receipt rejected. The number is on sale again.');
+    }
+
+    private function alertNote(string $alert): string
+    {
+        return match ($alert) {
+            'sent'       => 'The buyer was told in the app and by SMS.',
+            'sms-failed' => 'The in-app notice was saved. The SMS could not be sent.',
+            'no-phone'   => 'The in-app notice was saved. The buyer has no phone number for SMS.',
+            default      => 'The buyer notice was already saved.',
+        };
     }
 
     /**

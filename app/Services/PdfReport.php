@@ -107,14 +107,16 @@ final class PdfReport
                     (string) ($row['buyer_phone'] ?? ''),
                     etb((int) $row['price']),
                     (string) ($row['ft'] ?? ''),
+                    (string) ($row['sender_name'] ?? ''),
+                    (string) ($row['paid_on'] ?? ''),
                     (string) ($row['approved_at'] ?: $row['bought_at'] ?: ''),
                 ];
             }
 
             $this->table(
-                ['Ticket', 'Pattern', 'Buyer', 'Phone', 'Price', 'FT', 'When'],
+                ['Ticket', 'Pattern', 'Buyer', 'Phone', 'Price', 'FT', 'Sender', 'Paid on', 'When'],
                 $table,
-                [78, 52, 100, 78, 62, 78, 74]
+                [58, 40, 70, 62, 48, 68, 72, 52, 53]
             );
         }
 

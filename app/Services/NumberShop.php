@@ -368,6 +368,36 @@ final class NumberShop
     }
 
     /**
+     * A booked ticket matched by its digits, for a winner notice.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function buyerTicket(string $number): ?array
+    {
+        $digits = preg_replace('/\D/', '', $number) ?? '';
+
+        if ($digits === '') {
+            return null;
+        }
+
+        foreach ($this->read('numbers') as $row) {
+            if ((string) $row['number'] !== $digits || $row['status'] === 'available') {
+                continue;
+            }
+
+            $pattern = $this->pattern((int) $row['pattern_id']);
+
+            if ($pattern === null) {
+                return null;
+            }
+
+            return $this->present($row, $pattern);
+        }
+
+        return null;
+    }
+
+    /**
      * @param array<string, mixed> $input
      *
      * @return array<string, mixed>|string
@@ -677,15 +707,90 @@ final class NumberShop
         return preg_match('/\AFT[A-Z0-9]{6,16}\z/', $ft) === 1 ? $ft : '';
     }
 
-    public function approve(int $id, string $ft): bool
+    public static function normalizePaidOn(string $value): string
+    {
+        $value = trim($value);
+
+        if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $value, $match) === 1) {
+            return checkdate((int) $match[2], (int) $match[3], (int) $match[1]) ? $value : '';
+        }
+
+        return '';
+    }
+
+    public static function normalizeSender(string $name): string
+    {
+        $name = trim(preg_replace('/\s+/', ' ', $name) ?? '');
+
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+            return '';
+        }
+
+        return $name;
+    }
+
+    /**
+     * The ticket that already used this FT, if any.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function ftOwner(string $ft, int $exceptId = 0): ?array
     {
         $ft = self::normalizeFt($ft);
 
         if ($ft === '') {
-            return false;
+            return null;
         }
 
-        return $this->settle($id, true, $ft);
+        $patterns = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        foreach ($this->read('numbers') as $number) {
+            if ((int) $number['id'] === $exceptId) {
+                continue;
+            }
+
+            if ($this->ticketFt($number) !== $ft) {
+                continue;
+            }
+
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            return $this->present($number, $pattern);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return true|string
+     */
+    public function approve(int $id, string $ft, string $sender = '', string $paidOn = '')
+    {
+        $ft     = self::normalizeFt($ft);
+        $sender = self::normalizeSender($sender);
+        $paidOn = self::normalizePaidOn($paidOn);
+
+        if ($ft === '') {
+            return 'Enter the FT from the receipt before approving.';
+        }
+
+        if ($sender === '') {
+            return 'Enter the sender name from the receipt.';
+        }
+
+        if ($paidOn === '') {
+            return 'Enter the transaction date from the receipt.';
+        }
+
+        return $this->settle($id, true, $ft, $sender, $paidOn);
     }
 
     public function reject(int $id): bool
@@ -707,6 +812,8 @@ final class NumberShop
                 $row['receipt']      = null;
                 $row['receipt_mime'] = null;
                 $row['ft']           = null;
+                $row['sender_name']  = null;
+                $row['paid_on']      = null;
                 $row['bought_at']    = null;
                 $row['approved_at']  = null;
 
@@ -972,9 +1079,24 @@ final class NumberShop
         return null;
     }
 
-    private function settle(int $id, bool $approve, string $ft = ''): bool
+    /**
+     * @return true|string
+     */
+    private function settle(int $id, bool $approve, string $ft = '', string $sender = '', string $paidOn = '')
     {
-        return $this->change('numbers', function (array &$rows) use ($id, $approve, $ft): bool {
+        $result = $this->change('numbers', function (array &$rows) use ($id, $approve, $ft, $sender, $paidOn) {
+            if ($approve) {
+                foreach ($rows as $existing) {
+                    if ((int) $existing['id'] === $id) {
+                        continue;
+                    }
+
+                    if ($this->ticketFt($existing) === $ft) {
+                        return 'That FT was already used for ' . ticket_no((string) $existing['number']) . '. Each FT can approve only one ticket.';
+                    }
+                }
+            }
+
             foreach ($rows as &$row) {
                 if ((int) $row['id'] !== $id || $row['status'] !== 'pending' || $row['method'] !== 'manual') {
                     continue;
@@ -985,6 +1107,8 @@ final class NumberShop
                     $row['approved_at'] = date('Y-m-d H:i');
                     $row['ft']          = $ft;
                     $row['reference']   = $ft;
+                    $row['sender_name'] = $sender;
+                    $row['paid_on']     = $paidOn;
                 }
 
                 return true;
@@ -992,7 +1116,9 @@ final class NumberShop
             unset($row);
 
             return false;
-        }) === true;
+        });
+
+        return $result === true ? true : (is_string($result) ? $result : 'That receipt is not waiting for approval.');
     }
 
     /**
@@ -1084,6 +1210,8 @@ final class NumberShop
             'receipt'      => $number['receipt'],
             'receipt_mime' => $number['receipt_mime'],
             'ft'           => $this->ticketFt($number),
+            'sender_name'  => (string) ($number['sender_name'] ?? ''),
+            'paid_on'      => (string) ($number['paid_on'] ?? ''),
             'bought_at'    => $number['bought_at'],
             'approved_at'  => $number['approved_at'],
         ];

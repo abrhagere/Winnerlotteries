@@ -31,4 +31,9 @@
         <?php endforeach ?>
     </tbody>
 </table>
+<?php if ($pending !== []) : ?>
+    <link rel="prefetch" href="<?= base_url('assets/ocr/tesseract.min.js') ?>">
+    <link rel="prefetch" href="<?= base_url('assets/ocr/worker.min.js') ?>">
+    <link rel="prefetch" href="<?= base_url('assets/ocr/eng.traineddata.gz') ?>">
+<?php endif ?>
 <?= $this->endSection() ?>

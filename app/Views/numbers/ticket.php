@@ -4,7 +4,9 @@
 <section class="wrap page-hero">
     <p class="eyebrow"><?= esc(pay_method((string) $number['method'])) ?></p>
     <h1 class="ticket-figure"><?= esc(ticket_no($number['number'])) ?></h1>
-    <?php if ($number['status'] === 'ready') : ?>
+    <?php if (! empty($won)) : ?>
+        <p class="lede">This ticket won.</p>
+    <?php elseif ($number['status'] === 'ready') : ?>
         <p class="lede">This ticket is ready.</p>
     <?php else : ?>
         <p class="lede">This ticket is held for you. It becomes ready when the desk approves the receipt.</p>

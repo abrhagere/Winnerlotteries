@@ -174,6 +174,7 @@ class Numbers extends BaseController
             'number'      => $number,
             'label'       => $label,
             'owned'       => $owned,
+            'won'         => $owned && service('winnerBoard')->matches((string) $number['number']),
         ]);
     }
 

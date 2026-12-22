@@ -87,12 +87,14 @@ $statusLabel = [
                 <th>Buyer</th>
                 <th>Price</th>
                 <th>FT</th>
+                <th>Sender</th>
+                <th>Paid on</th>
                 <th>When</th>
             </tr>
         </thead>
         <tbody>
             <?php if ($rows === []) : ?>
-                <tr><td colspan="7">No tickets in this list.</td></tr>
+                <tr><td colspan="9">No tickets in this list.</td></tr>
             <?php endif ?>
             <?php foreach ($rows as $ticket) : ?>
                 <?php
@@ -118,6 +120,8 @@ $statusLabel = [
                     </td>
                     <td><?= esc(etb((int) $ticket['price'])) ?></td>
                     <td><?= $ticket['ft'] !== '' ? esc((string) $ticket['ft']) : '—' ?></td>
+                    <td><?= ($ticket['sender_name'] ?? '') !== '' ? esc((string) $ticket['sender_name']) : '—' ?></td>
+                    <td><?= ($ticket['paid_on'] ?? '') !== '' ? esc((string) $ticket['paid_on']) : '—' ?></td>
                     <td><?= esc($when) ?></td>
                 </tr>
             <?php endforeach ?>

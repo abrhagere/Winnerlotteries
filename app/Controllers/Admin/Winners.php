@@ -61,7 +61,10 @@ class Winners extends BaseController
             return redirect()->back()->withInput()->with('errors', ['That winner could not be posted.']);
         }
 
-        return redirect()->to(site_url('admin/winners'))->with('ok', 'Winner posted.');
+        $winner = service('winnerBoard')->find($id);
+        $alert  = is_array($winner) ? service('ticketAlerts')->won($winner) : 'none';
+
+        return redirect()->to(site_url('admin/winners'))->with('ok', 'Winner posted. ' . $this->alertNote($alert));
     }
 
     public function edit(int $id): string|ResponseInterface
@@ -104,6 +107,17 @@ class Winners extends BaseController
         }
 
         return redirect()->to(site_url('admin/winners'))->with('ok', 'Winner removed from the public list.');
+    }
+
+    private function alertNote(string $alert): string
+    {
+        return match ($alert) {
+            'sent'       => 'The ticket holder was told in the app and by SMS.',
+            'sms-failed' => 'The in-app notice was saved. The SMS could not be sent.',
+            'no-phone'   => 'The in-app notice was saved. The ticket holder has no phone number for SMS.',
+            'none'       => 'No booked ticket matched that number, so no buyer was notified.',
+            default      => 'The buyer notice was already saved.',
+        };
     }
 
     /**

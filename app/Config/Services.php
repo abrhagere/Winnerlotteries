@@ -3,10 +3,12 @@
 namespace Config;
 
 use App\Services\Customers;
+use App\Services\Notices;
 use App\Services\NumberShop;
 use App\Services\Office;
 use App\Services\Settings;
 use App\Services\SmsEthiopia;
+use App\Services\TicketAlerts;
 use App\Services\WinnerBoard;
 use CodeIgniter\Config\BaseService;
 
@@ -64,5 +66,23 @@ class Services extends BaseService
         }
 
         return new SmsEthiopia();
+    }
+
+    public static function notices(bool $getShared = true): Notices
+    {
+        if ($getShared) {
+            return static::getSharedInstance('notices');
+        }
+
+        return new Notices();
+    }
+
+    public static function ticketAlerts(bool $getShared = true): TicketAlerts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('ticketAlerts');
+        }
+
+        return new TicketAlerts();
     }
 }

@@ -19,7 +19,7 @@ $field = static function (string $key, mixed $fallback = '') use ($winner): stri
     <?= csrf_field() ?>
     <header class="form-head">
         <h1><?= $winner === null ? 'Post a winner' : 'Winner ' . esc($winner['name']) ?></h1>
-        <p>Search the ticket, then enter the person the desk has decided.</p>
+        <p>Search the ticket, then enter the person the desk has decided. Posting a new winner tells that ticket holder in the app and by SMS.</p>
     </header>
     <div class="span">
         <label for="ticket_q">Search a ticket</label>

@@ -24,6 +24,7 @@ final class RecordStore
         'users',
         'tickets',
         'otps',
+        'notices',
     ];
 
     private static bool $ready = false;

@@ -7,6 +7,7 @@ $nav = [
     'admin/patterns' => 'Tickets',
     'admin/approvals' => 'Approvals',
     'admin/reports' => 'Reports',
+    'admin/tester' => 'Tester',
     'admin/winners' => 'Winners',
     'admin/news' => 'News',
     'admin/users' => 'Users',

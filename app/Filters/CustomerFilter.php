@@ -26,7 +26,7 @@ class CustomerFilter implements FilterInterface
 
         $path = trim(uri_string(), '/');
 
-        if (preg_match('#\A(?:numbers|account/(?:tickets|profile))(?:/|\z)#', $path)) {
+        if (preg_match('#\A(?:numbers|account/(?:tickets|profile|notices))(?:/|\z)#', $path)) {
             session()->set('customer_next', $path);
         }
 
