@@ -37,9 +37,13 @@ $receiptUrl = site_url('admin/approvals/' . $number['id'] . '/receipt');
             <?php endif ?>
         </div>
     <?php endif ?>
-    <div class="actions" style="margin-top: 16px;">
+    <div class="actions approval-actions">
         <form method="post" action="<?= site_url('admin/approvals/' . $number['id'] . '/approve') ?>">
             <?= csrf_field() ?>
+            <label class="approval-ft-field">
+                FT used for approval
+                <input type="text" name="ft" data-ft-input maxlength="18" autocomplete="off" spellcheck="false" placeholder="FT…" required>
+            </label>
             <button type="submit">Approve and mark ready</button>
         </form>
         <form method="post" action="<?= site_url('admin/approvals/' . $number['id'] . '/reject') ?>" onsubmit="return confirm('Reject this receipt and put the number back on sale?')">

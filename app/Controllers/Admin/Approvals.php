@@ -54,11 +54,17 @@ class Approvals extends BaseController
 
     public function approve(int $id): ResponseInterface
     {
-        if (! service('numberShop')->approve($id)) {
+        $ft = \App\Services\NumberShop::normalizeFt((string) $this->request->getPost('ft'));
+
+        if ($ft === '') {
+            return redirect()->to(site_url('admin/approvals/' . $id))->with('errors', ['Enter the FT from the receipt before approving.']);
+        }
+
+        if (! service('numberShop')->approve($id, $ft)) {
             return redirect()->to(site_url('admin/approvals'))->with('errors', ['That receipt is not waiting for approval.']);
         }
 
-        return redirect()->to(site_url('admin/approvals'))->with('ok', 'Ticket marked ready.');
+        return redirect()->to(site_url('admin/approvals'))->with('ok', 'Ticket marked ready with FT ' . $ft . '.');
     }
 
     public function reject(int $id): ResponseInterface

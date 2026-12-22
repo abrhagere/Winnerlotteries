@@ -3,6 +3,7 @@
     var status = document.querySelector('[data-ft-status]');
     var copyButton = document.querySelector('[data-ft-copy]');
     var valueNode = document.querySelector('[data-ft-value]');
+    var ftInput = document.querySelector('[data-ft-input]');
     var vendor = '/assets/ocr';
 
     function extractFt(text) {
@@ -55,6 +56,9 @@
         copyButton.hidden = false;
         copyButton.setAttribute('data-copy', ft);
         status.hidden = true;
+        if (ftInput && ftInput.value.trim() === '') {
+            ftInput.value = ft;
+        }
     }
 
     function showStatus(message) {

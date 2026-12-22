@@ -7,6 +7,7 @@
     <a href="<?= site_url('admin/approvals') ?>"><strong><?= (int) $shop['pending'] ?></strong><span>To approve</span></a>
     <a href="<?= site_url('admin/winners') ?>"><strong><?= (int) $winners ?></strong><span>Winners</span></a>
     <a href="<?= site_url('admin/users') ?>"><strong><?= (int) $users ?></strong><span>Users</span></a>
+    <a href="<?= site_url('admin/reports') ?>"><strong><?= esc(etb((int) $report['earned'])) ?></strong><span>Money earned</span></a>
 </div>
 <section class="panel">
     <div class="panel-head">

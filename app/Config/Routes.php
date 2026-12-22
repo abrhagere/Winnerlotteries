@@ -51,6 +51,11 @@ $routes->group('admin', ['filter' => 'admin'], static function ($routes) {
     $routes->post('approvals/(:num)/approve', 'Admin\Approvals::approve/$1');
     $routes->post('approvals/(:num)/reject', 'Admin\Approvals::reject/$1');
 
+    $routes->get('reports', 'Admin\Reports::index');
+    $routes->get('reports/excel', 'Admin\Reports::excel');
+    $routes->get('reports/pdf', 'Admin\Reports::pdf');
+    $routes->get('reports/csv', 'Admin\Reports::csv');
+
     $routes->get('winners', 'Admin\Winners::index');
     $routes->get('winners/tickets', 'Admin\Winners::tickets');
     $routes->get('winners/create', 'Admin\Winners::create');

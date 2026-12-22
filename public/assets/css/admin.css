@@ -983,3 +983,111 @@ form.stack > label { margin-bottom: 0; }
 
     .approval-ft-copy { align-items: flex-start; }
 }
+
+.approval-actions {
+    margin-top: 16px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.approval-actions form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.approval-ft-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+.approval-ft-field input {
+    min-width: 180px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.report-export {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 4px;
+}
+
+.report-export .ghost,
+button.ghost {
+    background: var(--secondary);
+    color: var(--on-secondary);
+}
+
+.report-stats { margin-top: 16px; }
+
+.report-stats strong { font-size: 1.45rem; }
+
+.stats small {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.report-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.report-filters a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    text-decoration: none;
+    color: inherit;
+    background: var(--paper);
+}
+
+.report-filters a[aria-current="page"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.pill.pending { background: #f8e3c4; }
+.pill.sold { background: #d7efe4; }
+.pill.unsold { background: #e8eefc; }
+
+.panel table {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+@media print {
+    .desk-side,
+    .report-export,
+    .report-filters,
+    .pager,
+    .account-menu { display: none !important; }
+
+    body.desk { display: block; }
+
+    .desk-main { padding: 0; }
+
+    .panel, table, .stats a {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+}

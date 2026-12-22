@@ -513,6 +513,7 @@ final class NumberShop
                     'reference'    => null,
                     'receipt'      => null,
                     'receipt_mime' => null,
+                    'ft'           => null,
                     'bought_at'    => null,
                     'approved_at'  => null,
                 ];
@@ -579,6 +580,7 @@ final class NumberShop
                 $row['reference']    = null;
                 $row['receipt']      = $receipt;
                 $row['receipt_mime'] = $input['receipt_mime'] ?? null;
+                $row['ft']           = null;
                 $row['bought_at']    = date('Y-m-d H:i');
                 $row['approved_at']  = null;
                 $result              = $this->present($row, $pattern);
@@ -668,9 +670,22 @@ final class NumberShop
         return $rows;
     }
 
-    public function approve(int $id): bool
+    public static function normalizeFt(string $ft): string
     {
-        return $this->settle($id, true);
+        $ft = strtoupper(preg_replace('/\s+/', '', $ft) ?? '');
+
+        return preg_match('/\AFT[A-Z0-9]{6,16}\z/', $ft) === 1 ? $ft : '';
+    }
+
+    public function approve(int $id, string $ft): bool
+    {
+        $ft = self::normalizeFt($ft);
+
+        if ($ft === '') {
+            return false;
+        }
+
+        return $this->settle($id, true, $ft);
     }
 
     public function reject(int $id): bool
@@ -691,6 +706,7 @@ final class NumberShop
                 $row['reference']    = null;
                 $row['receipt']      = null;
                 $row['receipt_mime'] = null;
+                $row['ft']           = null;
                 $row['bought_at']    = null;
                 $row['approved_at']  = null;
 
@@ -774,6 +790,128 @@ final class NumberShop
     }
 
     /**
+     * Desk totals and ticket rows for pending, sold, unsold, FT approvals, and money earned.
+     *
+     * @return array{
+     *     generated_at: string,
+     *     totals: array{
+     *         tickets: int,
+     *         unsold: int,
+     *         unsold_value: int,
+     *         pending: int,
+     *         pending_value: int,
+     *         sold: int,
+     *         earned: int,
+     *         ft_approved: int,
+     *         ft_earned: int
+     *     },
+     *     patterns: list<array<string, mixed>>,
+     *     tickets: list<array<string, mixed>>,
+     *     pending: list<array<string, mixed>>,
+     *     sold: list<array<string, mixed>>,
+     *     unsold: list<array<string, mixed>>
+     * }
+     */
+    public function report(): array
+    {
+        $patterns = [];
+
+        foreach ($this->read('patterns') as $pattern) {
+            $patterns[(int) $pattern['id']] = $pattern;
+        }
+
+        $totals = [
+            'tickets'       => 0,
+            'unsold'        => 0,
+            'unsold_value'  => 0,
+            'pending'       => 0,
+            'pending_value' => 0,
+            'sold'          => 0,
+            'earned'        => 0,
+            'ft_approved'   => 0,
+            'ft_earned'     => 0,
+        ];
+        $byPattern = [];
+        $tickets   = [];
+        $pending   = [];
+        $sold      = [];
+        $unsold    = [];
+
+        foreach ($patterns as $pattern) {
+            $byPattern[(int) $pattern['id']] = [
+                'id'          => (int) $pattern['id'],
+                'pattern'     => (string) $pattern['pattern'],
+                'digits'      => (int) $pattern['digits'],
+                'price'       => (int) $pattern['price'],
+                'unsold'      => 0,
+                'pending'     => 0,
+                'sold'        => 0,
+                'ft_approved' => 0,
+                'earned'      => 0,
+            ];
+        }
+
+        foreach ($this->read('numbers') as $number) {
+            $pattern = $patterns[(int) $number['pattern_id']] ?? null;
+
+            if ($pattern === null) {
+                continue;
+            }
+
+            $row    = $this->present($number, $pattern);
+            $price  = (int) $row['price'];
+            $status = (string) $row['status'];
+            $id     = (int) $pattern['id'];
+            $totals['tickets']++;
+            $tickets[] = $row;
+
+            if ($status === 'available') {
+                $totals['unsold']++;
+                $totals['unsold_value'] += $price;
+                $byPattern[$id]['unsold']++;
+                $unsold[] = $row;
+            } elseif ($status === 'pending') {
+                $totals['pending']++;
+                $totals['pending_value'] += $price;
+                $byPattern[$id]['pending']++;
+                $pending[] = $row;
+            } elseif ($status === 'ready') {
+                $totals['sold']++;
+                $totals['earned'] += $price;
+                $byPattern[$id]['sold']++;
+                $byPattern[$id]['earned'] += $price;
+                $sold[] = $row;
+
+                if ($row['ft'] !== '') {
+                    $totals['ft_approved']++;
+                    $totals['ft_earned'] += $price;
+                    $byPattern[$id]['ft_approved']++;
+                }
+            }
+        }
+
+        usort($pending, static fn (array $a, array $b): int => strcmp((string) $b['bought_at'], (string) $a['bought_at']));
+        usort($sold, static fn (array $a, array $b): int => strcmp((string) ($b['approved_at'] ?? ''), (string) ($a['approved_at'] ?? '')));
+        usort($unsold, static fn (array $a, array $b): int => strcmp((string) $a['number'], (string) $b['number']));
+        usort($tickets, static function (array $a, array $b): int {
+            $rank = ['pending' => 0, 'ready' => 1, 'available' => 2];
+            $byStatus = ($rank[$a['status']] ?? 9) <=> ($rank[$b['status']] ?? 9);
+
+            return $byStatus !== 0 ? $byStatus : strcmp((string) $a['number'], (string) $b['number']);
+        });
+
+        return [
+            'generated_at' => date('j M Y · H:i'),
+            'totals'       => $totals,
+            'patterns'     => array_values($byPattern),
+            'tickets'      => $tickets,
+            'pending'      => $pending,
+            'sold'         => $sold,
+            'unsold'       => $unsold,
+        ];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function patterns(): array
@@ -834,9 +972,9 @@ final class NumberShop
         return null;
     }
 
-    private function settle(int $id, bool $approve): bool
+    private function settle(int $id, bool $approve, string $ft = ''): bool
     {
-        return $this->change('numbers', function (array &$rows) use ($id, $approve): bool {
+        return $this->change('numbers', function (array &$rows) use ($id, $approve, $ft): bool {
             foreach ($rows as &$row) {
                 if ((int) $row['id'] !== $id || $row['status'] !== 'pending' || $row['method'] !== 'manual') {
                     continue;
@@ -845,6 +983,8 @@ final class NumberShop
                 if ($approve) {
                     $row['status']      = 'ready';
                     $row['approved_at'] = date('Y-m-d H:i');
+                    $row['ft']          = $ft;
+                    $row['reference']   = $ft;
                 }
 
                 return true;
@@ -943,9 +1083,24 @@ final class NumberShop
             'reference'    => $number['reference'],
             'receipt'      => $number['receipt'],
             'receipt_mime' => $number['receipt_mime'],
+            'ft'           => $this->ticketFt($number),
             'bought_at'    => $number['bought_at'],
             'approved_at'  => $number['approved_at'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $number
+     */
+    private function ticketFt(array $number): string
+    {
+        $ft = self::normalizeFt((string) ($number['ft'] ?? ''));
+
+        if ($ft !== '') {
+            return $ft;
+        }
+
+        return self::normalizeFt((string) ($number['reference'] ?? ''));
     }
 
     /**
