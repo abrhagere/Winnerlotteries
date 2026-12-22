@@ -16,12 +16,12 @@
 </head>
 <body>
     <a class="skip" href="#content">Skip to content</a>
+    <?= $this->include('partials/install_banner') ?>
     <?= $this->include('partials/header') ?>
     <main id="content">
         <?= $this->renderSection('content') ?>
     </main>
     <?= $this->include('partials/footer') ?>
-    <?= $this->include('partials/install_banner') ?>
     <script src="<?= base_url('assets/js/theme.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/theme.js') ?>"></script>
     <script src="<?= base_url('assets/js/app.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/app.js') ?>"></script>
     <script src="<?= base_url('assets/js/pwa.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/pwa.js') ?>"></script>

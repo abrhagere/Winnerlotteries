@@ -10,9 +10,12 @@
             || window.navigator.standalone === true;
     }
 
-    function isIos() {
-        return /iphone|ipad|ipod/i.test(window.navigator.userAgent)
-            || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    function isChromeMobile() {
+        var ua = window.navigator.userAgent || '';
+        var chrome = /Chrome|CriOS/i.test(ua) && !/Edg|OPR|SamsungBrowser|Firefox|FxiOS/i.test(ua);
+        var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
+            || (window.matchMedia('(max-width: 959px)').matches && window.navigator.maxTouchPoints > 0);
+        return chrome && mobile;
     }
 
     function wasDismissed() {
@@ -35,37 +38,20 @@
         });
     }
 
-    function showBanner(mode) {
-        if (!banner || isStandalone() || wasDismissed()) {
+    function showPopup() {
+        if (!banner || isStandalone() || wasDismissed() || !isChromeMobile()) {
             return;
         }
 
         banner.hidden = false;
-        banner.setAttribute('data-install-mode', mode);
-        var copy = banner.querySelector('[data-install-copy]');
-        var action = banner.querySelector('[data-install-app]');
-
-        if (mode === 'ios') {
-            if (copy) {
-                copy.textContent = 'On iPhone, tap Share, then Add to Home Screen.';
-            }
-            if (action) {
-                action.hidden = true;
-            }
-        } else {
-            if (copy) {
-                copy.textContent = 'Install Winner Lottery on this phone for quicker booking.';
-            }
-            if (action) {
-                action.hidden = false;
-            }
-        }
+        document.body.classList.add('has-install-popup');
     }
 
     function hideBanner() {
         if (banner) {
             banner.hidden = true;
         }
+        document.body.classList.remove('has-install-popup');
     }
 
     if ('serviceWorker' in navigator) {
@@ -84,7 +70,10 @@
         event.preventDefault();
         deferredPrompt = event;
         setInstallVisible(true);
-        showBanner('android');
+
+        if (isChromeMobile()) {
+            window.setTimeout(showPopup, 400);
+        }
     });
 
     window.addEventListener('appinstalled', function () {
@@ -94,28 +83,17 @@
         rememberDismissed();
     });
 
-    if (isIos()) {
-        setInstallVisible(true);
-        showBanner('ios');
-    }
-
     installButtons.forEach(function (button) {
         button.addEventListener('click', function () {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.finally(function () {
-                    deferredPrompt = null;
-                    hideBanner();
-                });
+            if (!deferredPrompt) {
                 return;
             }
 
-            if (isIos()) {
-                showBanner('ios');
-                if (banner) {
-                    banner.hidden = false;
-                }
-            }
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.finally(function () {
+                deferredPrompt = null;
+                hideBanner();
+            });
         });
     });
 

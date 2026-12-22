@@ -1966,57 +1966,84 @@ html[data-theme="gold"] .hero::before {
     .theme-toggle { padding: 0; width: 40px; justify-content: center; }
 }
 
-.install-banner {
+.install-popup {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    z-index: 40;
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    z-index: 60;
     display: grid;
-    grid-template-columns: 44px 1fr auto auto;
-    gap: 10px;
+    grid-template-columns: 48px 1fr auto;
+    gap: 10px 12px;
     align-items: center;
-    padding: 12px;
-    border-radius: 16px;
+    padding: 14px 12px 14px 14px;
+    border-radius: 18px;
     background: var(--ground);
     color: var(--on-ground);
-    box-shadow: 0 16px 40px rgba(7, 26, 74, 0.28);
+    box-shadow: 0 18px 40px rgba(7, 26, 74, 0.32);
+    animation: install-popup-in 0.28s ease-out;
+    padding-right: 44px;
 }
 
-.install-banner[hidden] { display: none; }
+.install-popup[hidden] { display: none; }
 
-.install-banner img {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
+.install-popup img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
 }
 
-.install-banner strong {
+.install-popup-copy strong {
     display: block;
     color: var(--on-ground-strong);
+    font-size: 1rem;
 }
 
-.install-banner p {
+.install-popup p {
     margin: 2px 0 0;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: var(--on-ground);
 }
 
-.install-banner .btn {
+.install-popup .btn {
+    grid-column: 2 / 3;
+    justify-self: start;
     min-height: 40px;
-    padding: 8px 14px;
+    padding: 8px 16px;
 }
 
 .install-dismiss {
-    width: 36px;
-    height: 36px;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
     border: 0;
     border-radius: 50%;
     background: var(--ground-wash);
     color: var(--on-ground-strong);
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     line-height: 1;
     cursor: pointer;
+}
+
+@keyframes install-popup-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (min-width: 960px) {
+    .install-popup {
+        left: auto;
+        right: 18px;
+        width: min(420px, calc(100% - 36px));
+        grid-template-columns: 48px 1fr auto;
+    }
+
+    .install-popup .btn {
+        grid-column: auto;
+        justify-self: end;
+    }
 }
 
 @media (max-width: 959px) {
@@ -2037,15 +2064,6 @@ html[data-theme="gold"] .hero::before {
     }
 
     .nav-install[hidden] { display: none; }
-
-    .install-banner {
-        grid-template-columns: 44px 1fr auto;
-    }
-
-    .install-banner .btn {
-        grid-column: 2 / 3;
-        justify-self: start;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
