@@ -20,10 +20,11 @@ $nav = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title><?= esc($title ?? 'Desk') ?> · Winner Lottery</title>
-    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
+    <title><?= esc($title ?? 'Desk') ?> · Zemen Lottery</title>
+    <meta name="theme-color" content="#071a4a">
+    <link rel="icon" href="<?= base_url('assets/images/zemen-logo.jpg') ?>" type="image/jpeg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Noto+Sans+Ethiopic:wght@500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <?= $this->include('partials/theme_boot') ?>
     <link rel="stylesheet" href="<?= base_url('assets/css/admin.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/admin.css') ?>">
 </head>
@@ -31,8 +32,11 @@ $nav = [
     <aside class="desk-side">
         <div class="desk-bar">
             <a class="desk-brand" href="<?= site_url('admin') ?>">
-                <img src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="132" height="98">
-                <small lang="am">ዊነር ሎተሪ</small>
+                <img src="<?= base_url('assets/images/zemen-logo.jpg') ?>" alt="Zemen Lottery" width="72" height="72">
+                <span class="desk-brand-text">
+                    <strong>Zemen Lottery</strong>
+                    <small lang="am">ዘመን ሎተሪ</small>
+                </span>
             </a>
             <div class="desk-tools">
             <details class="account-menu">

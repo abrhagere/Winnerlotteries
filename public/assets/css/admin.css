@@ -6,9 +6,9 @@
     --muted: #5c6b64;
     --teal: #1d6a62;
     --line: rgba(12, 22, 48, 0.12);
-    --serif: "Fraunces", Palatino, serif;
+    --serif: "Outfit", "Segoe UI", sans-serif;
     --sans: "Outfit", "Segoe UI", sans-serif;
-    --ground: #0b2f8a;
+    --ground: #071a4a;
     --ground-hover: #123a9e;
     --on-ground: #f6d98a;
     --on-ground-strong: #ffffff;
@@ -50,7 +50,7 @@ body {
     margin: 0;
     font-family: var(--sans);
     color: var(--ink);
-    background: #f3f5fb;
+    background: #d7e4f4;
     overflow-x: clip;
 }
 
@@ -172,15 +172,32 @@ body.desk {
 
 .desk-brand img {
     display: block;
-    width: auto;
-    height: 64px;
-    object-fit: contain;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.desk-brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.1;
+}
+
+.desk-brand-text strong {
+    font-family: var(--sans);
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--on-ground-strong);
 }
 
 .desk-brand small {
     display: block;
     font-family: "Noto Sans Ethiopic", var(--sans);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
+    color: var(--on-ground);
 }
 
 .desk-user { margin: 0 0 8px; color: var(--on-ground-soft); }
@@ -598,20 +615,43 @@ form.stack > label { margin-bottom: 0; }
     display: grid;
     place-items: center;
     padding: 16px;
+    background:
+        radial-gradient(120% 80% at 50% -20%, var(--ground-hover) 0 42%, transparent 43%),
+        var(--ground);
 }
 
-.login-card { width: min(100%, 420px); padding: 22px 16px; }
+.login-settings summary {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.login-card {
+    width: min(100%, 420px);
+    padding: 22px 16px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(7, 26, 74, 0.28);
+}
 
 .login-card img {
     display: block;
-    width: min(240px, 80%);
-    height: auto;
+    width: 96px;
+    height: 96px;
     margin: 0 auto;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
-.login-card h1 { margin: 12px 0 0; color: #0b2f8a; font-family: var(--sans); font-size: 1.7rem; }
+.login-card h1 { margin: 12px 0 0; color: #0b2f8a; font-family: var(--sans); font-size: 1.7rem; text-align: center; }
 
-.login-card .am { margin: 0; font-family: "Noto Sans Ethiopic", var(--sans); }
+.login-card .am {
+    margin: 4px 0 0;
+    font-family: "Noto Sans Ethiopic", var(--sans);
+    text-align: center;
+    color: #b8860b;
+}
+
+.login-card .muted { text-align: center; }
 
 .login-card input { width: 100%; }
 
@@ -735,7 +775,7 @@ form.stack > label { margin-bottom: 0; }
 
     .desk-brand { padding: 0 8px 18px; flex-direction: column; align-items: flex-start; }
 
-    .desk-brand img { height: 118px; }
+    .desk-brand img { width: 72px; height: 72px; }
 
     .desk .account-menu {
         position: fixed;

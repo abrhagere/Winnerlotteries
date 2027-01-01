@@ -40,7 +40,7 @@ final class TicketAlerts
             'href'        => 'numbers/' . $ticketId . '/ticket',
         ]);
 
-        return $this->deliver($notice, $phone, 'Winner Lottery: ticket ' . $label . ' is ready.', $sms);
+        return $this->deliver($notice, $phone, 'Zemen Lottery: ticket ' . $label . ' is ready.', $sms);
     }
 
     /**
@@ -78,7 +78,7 @@ final class TicketAlerts
         return $this->deliver(
             $notice,
             $phone,
-            'Winner Lottery: ticket ' . $label . ' won ' . $prize . '.',
+            'Zemen Lottery: ticket ' . $label . ' won ' . $prize . '.',
             $sms
         );
     }

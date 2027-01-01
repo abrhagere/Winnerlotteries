@@ -50,7 +50,7 @@ class Reports extends BaseController
         return $this->download(
             $export->xlsx($report),
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'winner-lottery-report.xlsx'
+            'zemen-lottery-report.xlsx'
         );
     }
 
@@ -59,7 +59,7 @@ class Reports extends BaseController
         $report = service('numberShop')->report();
         $export = new ReportExport();
 
-        return $this->download($export->pdf($report), 'application/pdf', 'winner-lottery-report.pdf');
+        return $this->download($export->pdf($report), 'application/pdf', 'zemen-lottery-report.pdf');
     }
 
     public function csv(): ResponseInterface
@@ -67,7 +67,7 @@ class Reports extends BaseController
         $report = service('numberShop')->report();
         $export = new ReportExport();
 
-        return $this->download($export->csv($report), 'text/csv; charset=UTF-8', 'winner-lottery-report.csv');
+        return $this->download($export->csv($report), 'text/csv; charset=UTF-8', 'zemen-lottery-report.csv');
     }
 
     private function download(string $body, string $type, string $name): ResponseInterface

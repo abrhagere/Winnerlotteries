@@ -39,7 +39,7 @@ $field = static function (string $key, mixed $fallback = '') use ($winner): stri
     </label>
 
     <label for="number">Ticket number
-        <input id="number" name="number" required inputmode="numeric" maxlength="12" pattern="[0-9]*" value="<?= esc($field('number')) ?>" placeholder="02145">
+        <input id="number" name="number" required inputmode="numeric" maxlength="5" pattern="[0-9]{5}" value="<?= esc($field('number')) ?>" placeholder="00445">
     </label>
 
     <label for="pattern">Digits

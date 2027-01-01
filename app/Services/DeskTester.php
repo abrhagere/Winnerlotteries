@@ -384,7 +384,7 @@ final class DeskTester
     private function fileChecks(): array
     {
         $files = [
-            'Logo'            => FCPATH . 'assets/images/winner-lottery-logo.png',
+            'Logo'            => FCPATH . 'assets/images/zemen-logo.jpg',
             'Desk stylesheet' => FCPATH . 'assets/css/admin.css',
             'OCR script'      => FCPATH . 'assets/ocr/tesseract.min.js',
             'OCR language'    => FCPATH . 'assets/ocr/eng.traineddata.gz',

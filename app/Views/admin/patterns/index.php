@@ -7,7 +7,7 @@
         <a class="button" href="<?= site_url('admin/patterns/create') ?>">New tickets</a>
     </div>
 </div>
-<p class="muted">Set the length, the digits each ticket contains, and how many to put on sale.</p>
+<p class="muted">Ticket numbers are 5 digits, from 00000 to 99999. Set the digits each ticket contains, and how many to put on sale.</p>
 <table>
     <thead>
         <tr>

@@ -141,11 +141,13 @@ class Winners extends BaseController
             return 'City is too long.';
         }
 
-        if ($number === '' || strlen($number) > 12) {
-            return 'Enter the winning ticket number, digits only.';
+        $number = $number === '' ? '' : \App\Services\NumberShop::formatNumber($number);
+
+        if ($number === '' || strlen($number) !== 5) {
+            return 'Enter the 5-digit winning ticket number.';
         }
 
-        if (strlen($pattern) > 7) {
+        if (strlen($pattern) > 5) {
             return 'Pattern is too long.';
         }
 

@@ -273,14 +273,38 @@ class Account extends BaseController
 
     public function tickets(): string
     {
+        $phone    = (string) session('customer_phone');
         $customer = $this->customer();
+        $tickets  = [];
+
+        if ($phone !== '') {
+            $tickets = service('numberShop')->forBuyer((int) ($customer['id'] ?? 0), $phone);
+        }
 
         return view('account/tickets', [
             'title'       => 'My tickets',
             'description' => 'Tickets booked with your phone number.',
             'customer'    => $customer,
-            'tickets'     => service('numberShop')->forBuyer((int) $customer['id'], (string) $customer['phone']),
+            'phone'       => $phone !== '' ? Customers::local($phone) : '',
+            'tickets'     => $tickets,
+            'errors'      => session('errors') ?? [],
         ]);
+    }
+
+    public function findTickets(): ResponseInterface
+    {
+        $phone = Customers::canonical((string) $this->request->getPost('phone'));
+
+        if ($phone === null) {
+            return redirect()->back()->withInput()->with('errors', ['Enter an Ethiopian mobile number, such as 0911000000.']);
+        }
+
+        $customer = service('customers')->findByPhone($phone);
+        session()->set('customer_phone', $phone);
+        session()->set('customer_name', (string) ($customer['name'] ?? ''));
+        session()->set('customer_id', (int) ($customer['id'] ?? 0));
+
+        return redirect()->to(site_url('account/tickets'));
     }
 
     public function notices(): string

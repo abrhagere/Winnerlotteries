@@ -21,7 +21,7 @@ final class ReportExport
         }
 
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['Winner Lottery ticket report', (string) $report['generated_at']]);
+        fputcsv($handle, ['Zemen Lottery ticket report', (string) $report['generated_at']]);
         fputcsv($handle, []);
         fputcsv($handle, ['Figure', 'Count', 'Amount (ETB)']);
         $totals = $report['totals'];
@@ -79,7 +79,7 @@ final class ReportExport
     {
         $totals = $report['totals'];
         $summary = [
-            ['Winner Lottery ticket report', (string) $report['generated_at']],
+            ['Zemen Lottery ticket report', (string) $report['generated_at']],
             [],
             ['Figure', 'Count', 'Amount (ETB)'],
             ['Unsold tickets', $totals['unsold'], $totals['unsold_value']],

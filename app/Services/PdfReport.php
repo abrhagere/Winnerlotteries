@@ -41,7 +41,7 @@ final class PdfReport
         $this->newPage();
 
         $totals = $report['totals'];
-        $this->heading('Winner Lottery ticket report');
+        $this->heading('Zemen Lottery ticket report');
         $this->line('Generated ' . (string) $report['generated_at'], 10, 0.35);
         $this->gap(10);
 

@@ -11,29 +11,213 @@ class Numbers extends BaseController
 {
     public function index(): string
     {
-        $q     = mb_substr(trim((string) $this->request->getGet('q')), 0, 80);
+        $rawQ  = trim((string) $this->request->getGet('q'));
+        $q     = preg_replace('/\D/', '', $rawQ) ?? '';
         $page  = (int) $this->request->getGet('page');
+        $addId = (int) $this->request->getGet('add');
+
+        if ($addId > 0) {
+            $this->rememberSelection($addId);
+        }
 
         if ($q === '') {
             $matched = service('numberShop')->onSaleTickets();
             $winners = [];
+        } elseif (! preg_match('/\A\d{2}\z/', $q) || $rawQ !== $q) {
+            $matched = [];
+            $winners = [];
+            session()->setFlashdata('notice', 'Search with 2 digits.');
+            $q = mb_substr($q, 0, 2);
         } else {
             $matched = service('numberShop')->search($q, null)['numbers'];
             $winners = service('winnerBoard')->search($q);
         }
 
-        $slice = page_slice($matched, $page, 12);
+        $slice    = page_slice($matched, $page, 24);
+        $selected = $this->availableTickets(session('selected_tickets') ?? []);
 
         return view('numbers/index', [
-            'title'       => 'Search',
-            'description' => 'Search Zemen Lottery tickets the desk has generated.',
-            'q'           => $q,
-            'numbers'     => $slice['rows'],
-            'winners'     => $winners,
-            'page'        => $slice['page'],
-            'pages'       => $slice['pages'],
-            'total'       => $slice['total'],
+            'title'         => 'Select Tickets',
+            'description'   => 'Choose Zemen Lottery tickets, then continue to pay.',
+            'selectTickets' => true,
+            'q'             => $q,
+            'numbers'       => $slice['rows'],
+            'winners'       => $winners,
+            'page'          => $slice['page'],
+            'pages'         => $slice['pages'],
+            'total'         => $slice['total'],
+            'selected'      => array_map(static fn (array $ticket): int => (int) $ticket['id'], $selected),
+            'chosen'        => $selected,
         ]);
+    }
+
+    public function pick(): ResponseInterface
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) $this->request->getPost('tickets')),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        $picked = $this->availableTickets($ids);
+
+        if ($picked === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', 'Choose at least one ticket.');
+        }
+
+        session()->set('selected_tickets', array_map(static fn (array $ticket): int => (int) $ticket['id'], $picked));
+
+        return redirect()->to(site_url('numbers/checkout'));
+    }
+
+    public function saveSelection(): ResponseInterface
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) $this->request->getPost('tickets')),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        $picked = $this->availableTickets($ids);
+        session()->set('selected_tickets', array_map(static fn (array $ticket): int => (int) $ticket['id'], $picked));
+
+        return $this->response->setJSON([
+            'ok'      => true,
+            'count'   => count($picked),
+            'csrf'    => csrf_hash(),
+            'tickets' => array_map(static fn (array $ticket): array => [
+                'id'     => (int) $ticket['id'],
+                'number' => (string) $ticket['number'],
+                'price'  => (int) $ticket['price'],
+            ], $picked),
+        ]);
+    }
+
+    public function checkout(): string|ResponseInterface
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', 'Choose at least one ticket.');
+        }
+
+        $total = 0;
+
+        foreach ($tickets as $ticket) {
+            $total += (int) $ticket['price'];
+        }
+
+        return view('numbers/checkout', [
+            'title'         => 'Pay for tickets',
+            'description'   => 'Pay for the selected Zemen Lottery tickets and attach the receipt.',
+            'tickets'       => $tickets,
+            'total'         => $total,
+            'pay'           => service('settings')->pay(),
+            'errors'        => session('number_errors') ?? [],
+            'customerName'  => (string) (old('buyer_name') ?: session('customer_name')),
+            'customerPhone' => (string) (old('buyer_phone') ?: Customers::local((string) session('customer_phone'))),
+        ]);
+    }
+
+    public function purchaseSelected(): ResponseInterface|string
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'));
+        }
+
+        $file   = $this->request->getFile('receipt');
+        $stored = $this->storeReceipt($file);
+
+        if (is_string($stored)) {
+            return redirect()->back()->withInput()->with('number_errors', [$stored]);
+        }
+
+        $customer = $this->buyerFromForm();
+
+        if (is_string($customer)) {
+            return redirect()->back()->withInput()->with('number_errors', [$customer]);
+        }
+
+        $receipts = $this->copyReceipt($stored, count($tickets));
+
+        if (is_string($receipts)) {
+            return redirect()->back()->withInput()->with('number_errors', [$receipts]);
+        }
+
+        $ids = array_map(static fn (array $ticket): int => (int) $ticket['id'], $tickets);
+
+        if (count($tickets) === 1) {
+            $bought = service('numberShop')->purchase($ids[0], [
+                'customer_id'  => (int) $customer['id'],
+                'buyer_name'   => (string) session('customer_name'),
+                'buyer_phone'  => (string) session('customer_phone'),
+                'method'       => 'manual',
+                'reference'    => null,
+                'receipt'      => $receipts[0]['name'],
+                'receipt_mime' => $stored['mime'],
+            ]);
+        } else {
+            $bought = service('numberShop')->purchaseMany($ids, [
+                'customer_id'  => (int) $customer['id'],
+                'buyer_name'   => (string) session('customer_name'),
+                'buyer_phone'  => (string) session('customer_phone'),
+                'receipts'     => $receipts,
+                'receipt_mime' => $stored['mime'],
+            ]);
+        }
+
+        if (is_string($bought)) {
+            foreach ($receipts as $receipt) {
+                $path = service('numberShop')->receiptPath($receipt['name']);
+
+                if ($path !== null) {
+                    unlink($path);
+                }
+            }
+
+            return redirect()->back()->withInput()->with('number_errors', [$bought]);
+        }
+
+        foreach ($tickets as $ticket) {
+            $this->remember((int) $ticket['id']);
+        }
+
+        session()->remove('selected_tickets');
+
+        return redirect()->to(site_url('account/tickets'));
+    }
+
+    /**
+     * @return array<string, mixed>|string
+     */
+    private function buyerFromForm(): array|string
+    {
+        $name  = trim((string) $this->request->getPost('buyer_name'));
+        $phone = Customers::canonical((string) $this->request->getPost('buyer_phone'));
+
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+            return 'Enter your name.';
+        }
+
+        if ($phone === null) {
+            return 'Enter an Ethiopian mobile number, such as 0911000000.';
+        }
+
+        $existing = service('customers')->findByPhone($phone);
+        $id       = $existing === null
+            ? service('customers')->create($name, $phone)
+            : (int) $existing['id'];
+        $customer = service('customers')->find($id);
+
+        if ($customer === null) {
+            return 'Those buyer details could not be saved. Try again.';
+        }
+
+        session()->set('customer_id', (int) $customer['id']);
+        session()->set('customer_name', $name);
+        session()->set('customer_phone', $phone);
+
+        return $customer;
     }
 
     public function pattern(int $id): string
@@ -60,7 +244,7 @@ class Numbers extends BaseController
         ]);
     }
 
-    public function buy(int $id): string
+    public function buy(int $id): string|ResponseInterface
     {
         $number = $this->find($id);
 
@@ -68,15 +252,9 @@ class Numbers extends BaseController
             return $this->afterSale($number);
         }
 
-        return view('numbers/buy', [
-            'title'         => 'Buy ' . ticket_no($number['number']),
-            'description'   => 'Pay for ticket ' . ticket_no($number['number']) . ' and attach the receipt.',
-            'number'        => $number,
-            'pay'           => service('settings')->pay(),
-            'errors'        => session('number_errors') ?? [],
-            'customerName'  => (string) session('customer_name'),
-            'customerPhone' => Customers::local((string) session('customer_phone')),
-        ]);
+        $this->rememberSelection((int) $number['id']);
+
+        return redirect()->to(site_url('numbers/checkout'));
     }
 
     public function purchase(int $id): ResponseInterface|string
@@ -97,16 +275,16 @@ class Numbers extends BaseController
         $receipt = $stored['name'];
         $mime    = $stored['mime'];
 
-        $customer = service('customers')->find((int) session('customer_id'));
+        $customer = $this->buyerFromForm();
 
-        if ($customer === null) {
-            return redirect()->to(site_url('account/login'));
+        if (is_string($customer)) {
+            return redirect()->back()->withInput()->with('number_errors', [$customer]);
         }
 
         $bought = service('numberShop')->purchase($id, [
             'customer_id'  => (int) $customer['id'],
-            'buyer_name'   => (string) $customer['name'],
-            'buyer_phone'  => (string) $customer['phone'],
+            'buyer_name'   => (string) session('customer_name'),
+            'buyer_phone'  => (string) session('customer_phone'),
             'method'       => 'manual',
             'reference'    => null,
             'receipt'      => $receipt,
@@ -139,6 +317,74 @@ class Numbers extends BaseController
         }
 
         return $this->afterSale($number);
+    }
+
+    /**
+     * @param mixed $ids
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rememberSelection(int $id): void
+    {
+        $ticket = service('numberShop')->publicNumber($id);
+
+        if ($ticket === null || $ticket['status'] !== 'available' || ! $ticket['on_sale']) {
+            return;
+        }
+
+        $selected = array_map('intval', (array) (session('selected_tickets') ?? []));
+        $selected[] = $id;
+        session()->set('selected_tickets', array_values(array_unique(array_filter($selected))));
+    }
+
+    private function availableTickets(mixed $ids): array
+    {
+        $picked = [];
+
+        foreach ((array) $ids as $id) {
+            $number = service('numberShop')->publicNumber((int) $id);
+
+            if ($number === null || $number['status'] !== 'available' || ! $number['on_sale']) {
+                continue;
+            }
+
+            $picked[] = $number;
+        }
+
+        return $picked;
+    }
+
+    /**
+     * @param array{name: string, mime: string} $stored
+     *
+     * @return list<array{name: string, mime: string}>|string
+     */
+    private function copyReceipt(array $stored, int $count): array|string
+    {
+        $dir  = service('numberShop')->receiptDir();
+        $from = $dir . DIRECTORY_SEPARATOR . $stored['name'];
+        $ext  = pathinfo($stored['name'], PATHINFO_EXTENSION);
+        $out  = [['name' => $stored['name'], 'mime' => $stored['mime']]];
+
+        for ($i = 1; $i < $count; $i++) {
+            $name = bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . $ext : '');
+
+            if (! copy($from, $dir . DIRECTORY_SEPARATOR . $name)) {
+                foreach ($out as $receipt) {
+                    $path = service('numberShop')->receiptPath($receipt['name']);
+
+                    if ($path !== null) {
+                        unlink($path);
+                    }
+                }
+
+                return 'That receipt could not be saved. Try again.';
+            }
+
+            $out[] = ['name' => $name, 'mime' => $stored['mime']];
+        }
+
+        return $out;
     }
 
     private function find(int $id): array

@@ -18,14 +18,14 @@ $prices = $prices ?? [];
 $prizes = $prizes ?? [];
 $pay = $pay ?? ['telebirr' => '', 'cbe' => ''];
 $deadline = str_replace(' ', 'T', $field('deadline', date('Y-m-d', strtotime('+21 days')) . 'T20:00'));
-$digits = (int) $field('digits', '5');
+$digits = 5;
 ?>
 <?php if ($pattern === null) : ?>
     <form class="stack" method="post" action="<?= site_url('admin/patterns/save') ?>">
         <?= csrf_field() ?>
         <header class="form-head">
             <h1>New tickets</h1>
-            <p>Set the length, the digits each ticket contains, and how many to put on sale.</p>
+            <p>Ticket numbers are 5 digits, from 00000 to 99999. Choose the digits each ticket contains, then how many to put on sale.</p>
         </header>
         <?php
         $postedPatterns = old('patterns');
@@ -51,7 +51,7 @@ $digits = (int) $field('digits', '5');
             <label for="pattern-search">Digits in each ticket</label>
             <div class="pattern-control" id="pattern-control">
                 <div class="pattern-picks" id="pattern-picks"></div>
-                <input id="pattern-search" type="search" inputmode="numeric" maxlength="7" placeholder="Search or type digits" autocomplete="off" aria-autocomplete="list" aria-controls="pattern-menu" aria-expanded="false">
+                <input id="pattern-search" type="search" inputmode="numeric" maxlength="5" placeholder="Search or type digits" autocomplete="off" aria-autocomplete="list" aria-controls="pattern-menu" aria-expanded="false">
                 <ul class="pattern-menu" id="pattern-menu" role="listbox" hidden></ul>
             </div>
             <div id="pattern-values"></div>
@@ -59,13 +59,8 @@ $digits = (int) $field('digits', '5');
             <script type="application/json" id="pattern-data"><?= json_encode(['options' => $options, 'selected' => array_values($selected)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
         </div>
 
-        <label for="digits">Ticket length
-            <select id="digits" name="digits">
-                <?php foreach ([4, 5, 6, 7] as $length) : ?>
-                    <option value="<?= $length ?>" <?= $digits === $length ? 'selected' : '' ?>><?= $length ?> digits</option>
-                <?php endforeach ?>
-            </select>
-        </label>
+        <input type="hidden" name="digits" value="5">
+        <p class="hint">Each ticket number is 5 digits, from 00000 to 99999.</p>
 
         <label for="count">Tickets to generate
             <input id="count" name="count" type="number" min="1" max="40" required value="<?= esc($field('count', '12')) ?>">
@@ -197,13 +192,13 @@ $digits = (int) $field('digits', '5');
     <script>
         (function () {
             var dataNode = document.getElementById('pattern-data');
-            var digits = document.getElementById('digits');
+            var digits = { value: '5' };
             var search = document.getElementById('pattern-search');
             var menu = document.getElementById('pattern-menu');
             var picks = document.getElementById('pattern-picks');
             var values = document.getElementById('pattern-values');
             var control = document.getElementById('pattern-control');
-            if (!dataNode || !digits || !search || !menu || !picks || !values || !control) return;
+            if (!dataNode || !search || !menu || !picks || !values || !control) return;
 
             var data = JSON.parse(dataNode.textContent);
             var options = data.options.slice();
@@ -330,10 +325,6 @@ $digits = (int) $field('digits', '5');
                 if (!control.contains(event.target)) {
                     closeMenu();
                 }
-            });
-            digits.addEventListener('change', function () {
-                paint();
-                if (document.activeElement === search) openMenu();
             });
             paint();
         })();

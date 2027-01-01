@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Desk sign in · Winner Lottery</title>
-    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Noto+Sans+Ethiopic:wght@500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>Desk sign in · Zemen Lottery</title>
+    <meta name="theme-color" content="#071a4a">
+    <link rel="icon" href="<?= base_url('assets/images/zemen-logo.jpg') ?>" type="image/jpeg">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <?= $this->include('partials/theme_boot') ?>
     <link rel="stylesheet" href="<?= base_url('assets/css/admin.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/admin.css') ?>">
 </head>
@@ -21,9 +22,9 @@
     </details>
     <form class="login-card" method="post" action="<?= site_url('admin/login') ?>">
         <?= csrf_field() ?>
-        <img src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="220" height="163">
-        <h1>Desk</h1>
-        <p class="am" lang="am">ዊነር ሎተሪ</p>
+        <img src="<?= base_url('assets/images/zemen-logo.jpg') ?>" alt="Zemen Lottery" width="96" height="96">
+        <h1>Zemen Lottery</h1>
+        <p class="am" lang="am">ዘመን ሎተሪ</p>
         <p class="muted">Desk for number tickets, payments, and winners.</p>
         <?php if (! empty($errors)) : ?>
             <div class="note bad" role="alert">

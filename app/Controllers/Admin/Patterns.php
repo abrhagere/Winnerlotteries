@@ -211,11 +211,7 @@ class Patterns extends BaseController
             return $input;
         }
 
-        $digits = (int) $this->request->getPost('digits');
-
-        if (! in_array($digits, NumberShop::DIGITS, true)) {
-            return 'Choose a ticket length of 4, 5, 6, or 7 digits.';
-        }
+        $digits = NumberShop::LENGTH;
 
         $patterns = $this->chosenPatterns($digits);
 
@@ -258,8 +254,8 @@ class Patterns extends BaseController
                 continue;
             }
 
-            if (! preg_match('/\A\d{1,7}\z/', $item)) {
-                return 'Use digits only, such as 021.';
+            if (! preg_match('/\A\d{1,5}\z/', $item)) {
+                return 'Use digits only, such as 45.';
             }
 
             if (strlen($item) > $digits) {

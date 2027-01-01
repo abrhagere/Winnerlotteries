@@ -19,7 +19,7 @@ $selected = (int) $field('ticket_id', (string) ($ticketId ?? 0));
         <p class="span hint">No unsold tickets are on sale right now.</p>
     <?php else : ?>
         <label for="ticket-search">Find a ticket
-            <input id="ticket-search" type="search" maxlength="40" placeholder="Search winner-0445 or 0445" autocomplete="off">
+            <input id="ticket-search" type="search" maxlength="40" placeholder="Search 00445" autocomplete="off">
         </label>
         <label for="ticket_id">Ticket
             <select id="ticket_id" name="ticket_id" required>
