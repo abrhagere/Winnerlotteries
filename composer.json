@@ -1,6 +1,6 @@
 {
-    "name": "winner-lottery/site",
-    "description": "Winner Lottery / ዊነር ሎተሪ",
+    "name": "zemen-lottery/site",
+    "description": "Zemen Lottery / ዘመን ሎተሪ",
     "license": "MIT",
     "type": "project",
     "require": {

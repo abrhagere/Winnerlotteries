@@ -1,6 +1,6 @@
-# Winner Lottery
+# Zemen Lottery
 
-ዊነር ሎተሪ. The desk generates number tickets. Customers search a pattern, choose a number, and pay with Telebirr, CBE, or a manual receipt. A manual receipt stays pending until the desk approves it.
+ዘመን ሎተሪ. The desk generates number tickets. Customers choose tickets, enter a name and phone, and pay. A manual receipt stays pending until the desk approves it.
 
 Winners are typed in by the desk after a draw. The site does not pick a winner.
 

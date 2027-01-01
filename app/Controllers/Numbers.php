@@ -403,39 +403,6 @@ class Numbers extends BaseController
     }
 
     /**
-     * @return array<string, mixed>|string
-     */
-    private function buyerFromForm(): array|string
-    {
-        $name  = trim((string) $this->request->getPost('buyer_name'));
-        $phone = Customers::canonical((string) $this->request->getPost('buyer_phone'));
-
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
-            return t('enter_name');
-        }
-
-        if ($phone === null) {
-            return t('enter_phone');
-        }
-
-        $existing = service('customers')->findByPhone($phone);
-        $id       = $existing === null
-            ? service('customers')->create($name, $phone)
-            : (int) $existing['id'];
-        $customer = service('customers')->find($id);
-
-        if ($customer === null) {
-            return t('buyer_save');
-        }
-
-        session()->set('customer_id', (int) $customer['id']);
-        session()->set('customer_name', $name);
-        session()->set('customer_phone', $phone);
-
-        return $customer;
-    }
-
-    /**
      * @param list<array<string, mixed>> $tickets
      */
     private function holdersReady(array $tickets): bool
@@ -490,30 +457,6 @@ class Numbers extends BaseController
         return $customer;
     }
 
-    public function pattern(int $id): string
-    {
-        $pattern = service('numberShop')->patternDetail($id);
-
-        if ($pattern === null) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        $available = array_values(array_filter(
-            $pattern['numbers'],
-            static fn (array $number): bool => ($number['status'] ?? '') === 'available'
-        ));
-        $slice = page_slice($available, (int) $this->request->getGet('page'), 24);
-        $pattern['numbers'] = $slice['rows'];
-
-        return view('numbers/pattern', [
-            'title'       => t('pattern') . ' ' . $pattern['pattern'],
-            'description' => t('pattern_desc', ['pattern' => (string) $pattern['pattern']]),
-            'pattern'     => $pattern,
-            'page'        => $slice['page'],
-            'pages'       => $slice['pages'],
-        ]);
-    }
-
     public function buy(int $id): string|ResponseInterface
     {
         $number = $this->find($id);
@@ -525,57 +468,6 @@ class Numbers extends BaseController
         $this->rememberSelection((int) $number['id']);
 
         return redirect()->to(site_url('numbers/checkout'));
-    }
-
-    public function purchase(int $id): ResponseInterface|string
-    {
-        $number = $this->find($id);
-
-        if ($number['status'] !== 'available' || ! $number['on_sale']) {
-            return $this->afterSale($number);
-        }
-
-        $file   = $this->request->getFile('receipt');
-        $stored = $this->storeReceipt($file);
-
-        if (is_string($stored)) {
-            return redirect()->back()->withInput()->with('number_errors', [$stored]);
-        }
-
-        $receipt = $stored['name'];
-        $mime    = $stored['mime'];
-
-        $customer = $this->buyerFromForm();
-
-        if (is_string($customer)) {
-            return redirect()->back()->withInput()->with('number_errors', [$customer]);
-        }
-
-        $bought = service('numberShop')->purchase($id, [
-            'customer_id'  => (int) $customer['id'],
-            'buyer_name'   => (string) session('customer_name'),
-            'buyer_phone'  => (string) session('customer_phone'),
-            'method'       => 'manual',
-            'reference'    => null,
-            'receipt'      => $receipt,
-            'receipt_mime' => $mime,
-        ]);
-
-        if (is_string($bought)) {
-            if ($receipt !== null) {
-                $path = service('numberShop')->receiptPath($receipt);
-
-                if ($path !== null) {
-                    unlink($path);
-                }
-            }
-
-            return redirect()->back()->withInput()->with('number_errors', [$this->customerShopError($bought)]);
-        }
-
-        $this->remember($id);
-
-        return redirect()->to(site_url('numbers/' . $id . '/ticket'));
     }
 
     public function ticket(int $id): string|ResponseInterface

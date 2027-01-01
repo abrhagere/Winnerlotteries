@@ -1,4 +1,4 @@
-const CACHE = 'zemen-lottery-v2';
+const CACHE = 'zemen-lottery-v3';
 const OFFLINE = '/offline.html';
 const PRECACHE = [
     OFFLINE,
@@ -6,8 +6,7 @@ const PRECACHE = [
     '/assets/icons/icon-192.png',
     '/assets/icons/icon-512.png',
     '/assets/icons/apple-touch-icon.png',
-    '/assets/images/winner-lottery-logo.png',
-    '/assets/images/winner-lottery-mark.png',
+    '/assets/images/zemen-logo.jpg',
 ];
 
 self.addEventListener('install', function (event) {

@@ -13,7 +13,7 @@ class Settings extends BaseController
 
         $tab = (string) $this->request->getGet('tab');
 
-        if (! in_array($tab, ['prices', 'prizes', 'images', 'pay'], true)) {
+        if (! in_array($tab, ['prices', 'prizes', 'pay'], true)) {
             $tab = 'prices';
         }
 
@@ -22,7 +22,6 @@ class Settings extends BaseController
             'tab'    => $tab,
             'prices' => $settings->prices(),
             'prizes' => $settings->prizes(),
-            'images' => $settings->images(),
             'pay'    => $settings->payForm(),
         ]);
     }
@@ -135,73 +134,6 @@ class Settings extends BaseController
         $this->dropPrizeFile($file);
 
         return redirect()->to(site_url('admin/settings?tab=prizes'))->with('ok', 'Prize removed.');
-    }
-
-    public function addImage(): ResponseInterface
-    {
-        $file = $this->request->getFile('image');
-
-        if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', ['Choose a picture to add.']);
-        }
-
-        if (! $file->isValid()) {
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', ['That picture could not be uploaded. Use a JPG, PNG, or WEBP under 2 MB.']);
-        }
-
-        $rules = [
-            'image' => 'uploaded[image]|max_size[image,2048]|ext_in[image,jpg,jpeg,png,webp]|mime_in[image,image/jpeg,image/png,image/webp]',
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', ['Use a JPG, PNG, or WEBP picture under 2 MB.']);
-        }
-
-        $name = $file->getRandomName();
-        $file->move(service('settings')->slideDir(), $name);
-        $saved = service('settings')->addImage('uploads/slides/' . $name, (string) $this->request->getPost('caption'));
-
-        if ($saved !== true) {
-            $path = service('settings')->slideDir() . DIRECTORY_SEPARATOR . $name;
-
-            if (is_file($path)) {
-                unlink($path);
-            }
-
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', [is_string($saved) ? $saved : 'That picture could not be saved.']);
-        }
-
-        return redirect()->to(site_url('admin/settings?tab=images'))->with('ok', 'Picture added to the homepage.');
-    }
-
-    public function updateImage(int $id): ResponseInterface
-    {
-        $saved = service('settings')->updateImage($id, (string) $this->request->getPost('caption'));
-
-        if ($saved !== true) {
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', [is_string($saved) ? $saved : 'That picture could not be saved.']);
-        }
-
-        return redirect()->to(site_url('admin/settings?tab=images'))->with('ok', 'Picture caption updated.');
-    }
-
-    public function deleteImage(int $id): ResponseInterface
-    {
-        $file = service('settings')->deleteImage($id);
-
-        if ($file === false) {
-            return redirect()->to(site_url('admin/settings?tab=images'))->with('errors', ['That picture is not in Settings.']);
-        }
-
-        if ($file !== '') {
-            $path = FCPATH . $file;
-
-            if (is_file($path)) {
-                unlink($path);
-            }
-        }
-
-        return redirect()->to(site_url('admin/settings?tab=images'))->with('ok', 'Picture removed from the homepage.');
     }
 
     public function savePay(): ResponseInterface

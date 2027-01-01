@@ -7,9 +7,6 @@ foreach (service('settings')->prizes() as $prize) {
         'caption' => place_name((int) $prize['place']) . ' · ' . prize_name((string) $prize['description']) . ' · ' . etb((int) $prize['amount']),
     ];
 }
-if ($photos === []) {
-    $photos = service('settings')->images();
-}
 ?>
 <?php if ($photos !== []) : ?>
 <?php if (! empty($photoSlider)) : ?>

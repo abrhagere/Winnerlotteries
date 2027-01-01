@@ -17,7 +17,7 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__);
 $envFile = adoptEnv($root);
 
-line('Winner Lottery database check');
+line('Zemen Lottery database check');
 line('PHP ' . PHP_VERSION);
 line('mysqli ' . (extension_loaded('mysqli') ? 'yes' : 'NO'));
 line('');

@@ -4,11 +4,6 @@ namespace App\Controllers;
 
 class Guide extends BaseController
 {
-    public function index(): string
-    {
-        return $this->about();
-    }
-
     public function about(): string
     {
         return view('pages/about', [
@@ -29,13 +24,11 @@ class Guide extends BaseController
     public function awards(): string
     {
         $prizes = service('settings')->prizes();
-        $photos = $prizes === [] ? service('settings')->images() : [];
 
         return view('pages/awards', [
             'title'       => t('awards'),
             'description' => 'Prizes for the current Zemen Lottery draw.',
             'prizes'      => $prizes,
-            'photos'      => $photos,
         ]);
     }
 }

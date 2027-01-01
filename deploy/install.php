@@ -22,7 +22,7 @@ $root = dirname(__DIR__);
 $envFile = adoptEnv($root);
 $sqlFile = __DIR__ . '/mysql.sql';
 
-line('Winner Lottery deploy');
+line('Zemen Lottery deploy');
 line('PHP ' . PHP_VERSION);
 line('mysqli ' . (extension_loaded('mysqli') ? 'yes' : 'NO'));
 line('');

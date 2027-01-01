@@ -4,7 +4,6 @@
 $tabs = [
     'prices' => 'Price types',
     'prizes' => 'Prizes',
-    'images' => 'Pictures',
     'pay'    => 'Payment',
 ];
 ?>
@@ -98,36 +97,6 @@ $tabs = [
                     <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
                 </label>
                 <button type="submit">Add prize</button>
-            </form>
-        </div>
-    </section>
-
-    <?php elseif ($tab === 'images') : ?>
-    <section aria-label="Pictures">
-        <div class="pad">
-            <p class="hint">Prize pictures on the homepage slider come from the Prizes tab. These extra pictures are used only when no prize is saved.</p>
-            <?php if ($images === []) : ?>
-                <p>No pictures yet. The homepage slider stays empty until you add one.</p>
-            <?php endif ?>
-            <?php foreach ($images as $image) : ?>
-                <div class="setting-row slide">
-                    <img src="<?= base_url($image['file']) ?>" alt="">
-                    <form method="post" action="<?= site_url('admin/settings/images/' . $image['id']) ?>">
-                        <?= csrf_field() ?>
-                        <input name="caption" required maxlength="40" value="<?= esc($image['caption']) ?>" aria-label="Picture caption">
-                        <button type="submit">Save</button>
-                    </form>
-                    <form method="post" action="<?= site_url('admin/settings/images/' . $image['id'] . '/delete') ?>" onsubmit="return confirm('Remove this picture from the homepage?')">
-                        <?= csrf_field() ?>
-                        <button class="danger" type="submit">Remove</button>
-                    </form>
-                </div>
-            <?php endforeach ?>
-            <form class="setting-row add" method="post" action="<?= site_url('admin/settings/images') ?>" enctype="multipart/form-data">
-                <?= csrf_field() ?>
-                <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Picture file">
-                <input name="caption" required maxlength="40" placeholder="Caption" aria-label="New picture caption">
-                <button type="submit">Add picture</button>
             </form>
         </div>
     </section>

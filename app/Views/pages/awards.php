@@ -8,7 +8,7 @@
 </section>
 
 <section class="wrap page-body">
-    <?php if ($prizes !== [] || $photos !== []) : ?>
+    <?php if ($prizes !== []) : ?>
         <?= $this->setData(['photoSlider' => true])->include('partials/prize_board') ?>
     <?php else : ?>
         <p class="empty"><?= esc(t('awards_empty')) ?></p>

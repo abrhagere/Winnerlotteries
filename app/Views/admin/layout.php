@@ -10,7 +10,6 @@ $nav = [
     'admin/reports' => 'Reports',
     'admin/tester' => 'Tester',
     'admin/winners' => 'Winners',
-    'admin/news' => 'News',
     'admin/users' => 'Users',
     'admin/settings' => 'Settings',
 ];
@@ -25,7 +24,6 @@ $nav = [
     <link rel="icon" href="<?= base_url('assets/images/zemen-logo.jpg') ?>" type="image/jpeg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <?= $this->include('partials/theme_boot') ?>
     <link rel="stylesheet" href="<?= base_url('assets/css/admin.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/admin.css') ?>">
 </head>
 <body class="desk">
@@ -47,7 +45,6 @@ $nav = [
                 <div class="account-panel">
                     <p><?= esc((string) session('admin_name')) ?></p>
                     <a href="<?= site_url('/') ?>">Public site</a>
-                    <?= $this->include('partials/theme_toggle') ?>
                     <a href="<?= site_url('admin/logout') ?>">Sign out</a>
                 </div>
             </details>
@@ -79,7 +76,6 @@ $nav = [
         <?php endif ?>
         <?= $this->renderSection('content') ?>
     </main>
-    <script src="<?= base_url('assets/js/theme.js') ?>?v=<?= filemtime(FCPATH . 'assets/js/theme.js') ?>"></script>
     <script>
         document.querySelectorAll('.account-menu').forEach(function (menu) {
             document.addEventListener('click', function (event) {

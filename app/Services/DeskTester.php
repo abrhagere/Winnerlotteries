@@ -343,7 +343,7 @@ final class DeskTester
         $checks[] = $this->check(
             'SMS key',
             $sms !== '' ? 'pass' : 'fail',
-            $sms !== '' ? 'SMS Ethiopia key is set.' : 'SMS_ETHIOPIA_KEY is missing, so login codes cannot be sent.'
+            $sms !== '' ? 'SMS Ethiopia key is set.' : 'SMS_ETHIOPIA_KEY is missing, so ticket notices cannot be sent.'
         );
         $checks[] = $this->smsHostCheck();
 
