@@ -12,32 +12,96 @@ class Register extends BaseController
     public function create(): string
     {
         $ticketId = (int) $this->request->getGet('ticket');
-        $tickets  = service('numberShop')->onSaleTickets();
+        $picked   = $this->pickedTickets(old('ticket_ids') ?? ($ticketId > 0 ? [$ticketId] : []));
 
         return view('admin/register/form', [
-            'title'    => 'Register a ticket',
-            'tickets'  => $tickets,
-            'ticketId' => $ticketId,
+            'title'  => 'Buy a ticket',
+            'picked' => $picked,
+            'empty'  => service('numberShop')->onSaleTickets() === [],
         ]);
+    }
+
+    public function tickets(): ResponseInterface
+    {
+        $q    = mb_substr(trim((string) $this->request->getGet('q')), 0, 20);
+        $rows = [];
+
+        foreach (service('numberShop')->saleTicketsMatching($q) as $ticket) {
+            $rows[] = [
+                'id'     => (int) $ticket['id'],
+                'number' => (string) $ticket['number'],
+                'price'  => (int) $ticket['price'],
+                'label'  => ticket_no((string) $ticket['number']) . ' · ' . etb((int) $ticket['price']),
+            ];
+        }
+
+        return $this->response->setJSON($rows);
     }
 
     public function save(): ResponseInterface
     {
-        $id = (int) $this->request->getPost('ticket_id');
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) $this->request->getPost('ticket_ids')),
+            static fn (int $id): bool => $id > 0
+        )));
 
-        if ($id < 1) {
-            return redirect()->back()->withInput()->with('errors', ['Choose a ticket to register.']);
+        if ($ids === []) {
+            return redirect()->back()->withInput()->with('errors', ['Choose at least one ticket to buy.']);
         }
 
-        $name  = trim((string) $this->request->getPost('buyer_name'));
-        $phone = Customers::canonical((string) $this->request->getPost('buyer_phone'));
+        $booker = trim(preg_replace('/\s+/', ' ', (string) $this->request->getPost('buyer_name')) ?? '');
+        $phone  = Customers::canonical((string) $this->request->getPost('buyer_phone'));
+        $channel = (string) $this->request->getPost('channel');
+        $mode   = (string) $this->request->getPost('holder_mode');
+        $mode   = count($ids) === 1 ? 'one' : $mode;
 
-        if ($name === '' || mb_strlen($name) < 2) {
+        if ($booker === '' || mb_strlen($booker) < 2) {
             return redirect()->back()->withInput()->with('errors', ['Enter the buyer name.']);
         }
 
         if ($phone === null) {
             return redirect()->back()->withInput()->with('errors', ['Enter an Ethiopian mobile number.']);
+        }
+
+        if (! in_array($channel, ['desk', 'telegram', 'whatsapp', 'imo'], true)) {
+            return redirect()->back()->withInput()->with('errors', ['Choose how the customer sent the tickets.']);
+        }
+
+        if (! in_array($mode, ['one', 'each'], true)) {
+            return redirect()->back()->withInput()->with('errors', ['Choose one name for all tickets, or a different name for each ticket.']);
+        }
+
+        $holders = [];
+
+        if ($mode === 'one') {
+            $oneName = trim(preg_replace('/\s+/', ' ', (string) $this->request->getPost('one_name')) ?? '');
+
+            if ($oneName === '') {
+                $oneName = $booker;
+            }
+
+            if (mb_strlen($oneName) < 2 || mb_strlen($oneName) > 80) {
+                return redirect()->back()->withInput()->with('errors', ['Enter the name that should appear on the tickets.']);
+            }
+
+            foreach ($ids as $id) {
+                $holders[$id] = $oneName;
+            }
+        } else {
+            $posted = (array) $this->request->getPost('holder_name');
+
+            foreach ($ids as $id) {
+                $name = trim(preg_replace('/\s+/', ' ', (string) ($posted[$id] ?? '')) ?? '');
+
+                if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+                    $ticket = service('numberShop')->publicNumber($id);
+                    $label  = $ticket !== null ? ticket_no((string) $ticket['number']) : (string) $id;
+
+                    return redirect()->back()->withInput()->with('errors', ['Enter a name for ticket ' . $label . '.']);
+                }
+
+                $holders[$id] = $name;
+            }
         }
 
         $file   = $this->request->getFile('receipt');
@@ -47,16 +111,25 @@ class Register extends BaseController
             return redirect()->back()->withInput()->with('errors', [$stored]);
         }
 
+        $receipts = $this->receiptCopies($stored, count($ids));
+
+        if (is_string($receipts)) {
+            $this->forgetReceipts([['name' => $stored['name']]]);
+
+            return redirect()->back()->withInput()->with('errors', [$receipts]);
+        }
+
         $customer = service('customers')->findByPhone($phone);
         $customerId = $customer === null
-            ? service('customers')->create($name, $phone)
+            ? service('customers')->create($booker, $phone)
             : (int) $customer['id'];
 
-        $saved = service('numberShop')->register($id, [
+        $saved = service('numberShop')->registerMany($ids, [
             'customer_id'  => $customerId,
-            'buyer_name'   => $name,
             'buyer_phone'  => $phone,
-            'receipt'      => $stored['name'],
+            'holders'      => $holders,
+            'channel'      => $channel,
+            'receipts'     => $receipts,
             'receipt_mime' => $stored['mime'],
             'ft'           => (string) $this->request->getPost('ft'),
             'sender_name'  => (string) $this->request->getPost('sender_name'),
@@ -64,21 +137,100 @@ class Register extends BaseController
         ]);
 
         if (is_string($saved)) {
-            if ($stored['name'] !== '') {
-                $path = service('numberShop')->receiptPath($stored['name']);
-
-                if ($path !== null) {
-                    unlink($path);
-                }
-            }
+            $this->forgetReceipts($receipts);
 
             return redirect()->back()->withInput()->with('errors', [$saved]);
         }
 
-        $alert = service('ticketAlerts')->ready($saved);
+        $notes = [];
 
-        return redirect()->to(site_url('admin/patterns/' . $saved['pattern_id']))
-            ->with('ok', ticket_no((string) $saved['number']) . ' is registered for ' . $name . '. ' . $this->alertNote($alert));
+        foreach ($saved as $ticket) {
+            $notes[] = service('ticketAlerts')->ready($ticket);
+        }
+
+        $numbers = implode(', ', array_map(static fn (array $ticket): string => ticket_no((string) $ticket['number']), $saved));
+        $via     = match ($channel) {
+            'telegram' => 'Telegram',
+            'whatsapp' => 'WhatsApp',
+            'imo'      => 'imo',
+            default    => 'the desk',
+        };
+
+        return redirect()->to(site_url('admin/patterns'))
+            ->with('ok', $numbers . ' bought for ' . $booker . ' through ' . $via . '. ' . $this->alertNote($notes[0] ?? 'skipped'));
+    }
+
+    /**
+     * @param mixed $ids
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pickedTickets(mixed $ids): array
+    {
+        $picked = [];
+
+        foreach ((array) $ids as $id) {
+            $ticket = service('numberShop')->publicNumber((int) $id);
+
+            if ($ticket === null || $ticket['status'] !== 'available' || empty($ticket['on_sale'])) {
+                continue;
+            }
+
+            $picked[] = $ticket;
+        }
+
+        return $picked;
+    }
+
+    /**
+     * @param array{name: string, mime: string} $stored
+     *
+     * @return list<array{name: string, mime: string}>|string
+     */
+    private function receiptCopies(array $stored, int $count): array|string
+    {
+        if ($stored['name'] === '') {
+            return array_fill(0, $count, ['name' => '', 'mime' => '']);
+        }
+
+        $dir  = service('numberShop')->receiptDir();
+        $from = $dir . DIRECTORY_SEPARATOR . $stored['name'];
+        $ext  = pathinfo($stored['name'], PATHINFO_EXTENSION);
+        $out  = [['name' => $stored['name'], 'mime' => $stored['mime']]];
+
+        for ($i = 1; $i < $count; $i++) {
+            $name = bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . $ext : '');
+
+            if (! copy($from, $dir . DIRECTORY_SEPARATOR . $name)) {
+                $this->forgetReceipts($out);
+
+                return 'The receipt could not be saved.';
+            }
+
+            $out[] = ['name' => $name, 'mime' => $stored['mime']];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param list<array{name?: string}> $receipts
+     */
+    private function forgetReceipts(array $receipts): void
+    {
+        foreach ($receipts as $receipt) {
+            $name = (string) ($receipt['name'] ?? '');
+
+            if ($name === '') {
+                continue;
+            }
+
+            $path = service('numberShop')->receiptPath($name);
+
+            if ($path !== null) {
+                unlink($path);
+            }
+        }
     }
 
     /**

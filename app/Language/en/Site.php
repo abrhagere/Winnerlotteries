@@ -41,6 +41,7 @@ return [
     'search_ticket'     => 'Search a ticket',
     'search_2'          => 'Search 2 digits',
     'search'            => 'Search',
+    'ticket_count'      => '{shown}/{total} tickets',
     'no_tickets'        => 'No tickets are on sale yet.',
     'nothing_matches'   => 'Nothing matches {q}.',
     'your_tickets'      => 'Your tickets',

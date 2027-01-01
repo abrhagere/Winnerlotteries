@@ -2785,6 +2785,12 @@ body.is-select .install-popup { display: none !important; }
     color: #3b4d73;
 }
 
+.select-count {
+    margin: 0 0 12px;
+    color: #0b2f8a;
+    font-weight: 800;
+}
+
 .chosen-tickets {
     margin-top: 16px;
 }

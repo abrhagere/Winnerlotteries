@@ -3,7 +3,7 @@
 <div class="panel-head">
     <h1>Tickets</h1>
     <div class="actions">
-        <a class="button" href="<?= site_url('admin/register') ?>">Register a ticket</a>
+        <a class="button" href="<?= site_url('admin/register') ?>">Buy a ticket</a>
         <a class="button" href="<?= site_url('admin/patterns/create') ?>">Generate tickets</a>
     </div>
 </div>

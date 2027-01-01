@@ -69,6 +69,7 @@ foreach ($numbers as $ticket) {
                     }
                 ?></p>
             <?php else : ?>
+                <p class="select-count"><?= esc(t('ticket_count', ['shown' => (string) ($shown ?? count($numbers)), 'total' => (string) ($pool ?? $total ?? count($numbers))])) ?></p>
                 <div class="lucky-grid">
                     <?php foreach ($numbers as $ticket) : ?>
                         <?php $id = (int) $ticket['id']; ?>

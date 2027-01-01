@@ -21,20 +21,37 @@ class Numbers extends BaseController
             $this->rememberSelection($addId);
         }
 
+        $saleTickets = service('numberShop')->onSaleTickets();
+        $pool        = count($saleTickets);
+
         if ($q === '' && $rawQ === '') {
-            $matched = $this->randomSaleTickets($page);
+            $matched = $this->randomSaleTickets($page, $saleTickets);
             $winners = [];
+            $slice   = page_slice($matched, $page, 12);
         } elseif (! preg_match('/\A\d{2}\z/', $q) || $rawQ !== $q) {
             $matched = [];
             $winners = [];
             $notice  = t('search_two');
             $q       = mb_substr($q, 0, 2);
+            $pool    = 0;
+            $slice   = page_slice($matched, 1, 12);
         } else {
-            $matched = service('numberShop')->search($q, null)['numbers'];
+            $matched = array_values(array_filter(
+                service('numberShop')->search($q, null)['numbers'],
+                static fn (array $ticket): bool => ($ticket['status'] ?? '') === 'available' && ! empty($ticket['on_sale'])
+            ));
+            $pool = count($matched);
+            shuffle($matched);
+            $matched = array_slice($matched, 0, 12);
             $winners = service('winnerBoard')->search($q);
+            $slice   = [
+                'rows'  => $matched,
+                'page'  => 1,
+                'pages' => 1,
+                'total' => count($matched),
+            ];
         }
 
-        $slice    = page_slice($matched, $page, 12);
         $selected = $this->availableTickets(session('selected_tickets') ?? []);
 
         return view('numbers/index', [
@@ -48,6 +65,8 @@ class Numbers extends BaseController
             'page'          => $slice['page'],
             'pages'         => $slice['pages'],
             'total'         => $slice['total'],
+            'shown'         => count($slice['rows']),
+            'pool'          => $pool,
             'selected'      => array_map(static fn (array $ticket): int => (int) $ticket['id'], $selected),
             'chosen'        => $selected,
         ]);
@@ -571,11 +590,12 @@ class Numbers extends BaseController
     }
 
     /**
+     * @param list<array<string, mixed>> $rows
+     *
      * @return list<array<string, mixed>>
      */
-    private function randomSaleTickets(int $page): array
+    private function randomSaleTickets(int $page, array $rows): array
     {
-        $rows = service('numberShop')->onSaleTickets();
         $seed = (string) session('ticket_shuffle');
 
         if ($page <= 1 || $seed === '') {

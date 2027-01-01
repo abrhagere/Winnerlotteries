@@ -120,10 +120,12 @@ if (! function_exists('ticket_no')) {
         }
 
         if (str_starts_with(strtolower($number), 'winner-')) {
-            return 'winner-' . substr($number, 7);
+            $number = substr($number, 7);
         }
 
-        return 'winner-' . $number;
+        $digits = preg_replace('/\D/', '', $number) ?? '';
+
+        return $digits !== '' ? $digits : $number;
     }
 }
 
@@ -148,7 +150,7 @@ if (! function_exists('ticket_mask')) {
             $hidden = $digits[0] . str_repeat('*', $length - 2) . $digits[$length - 1];
         }
 
-        return 'winner-' . $hidden;
+        return $hidden;
     }
 }
 

@@ -41,6 +41,7 @@ return [
     'search_ticket'     => 'ትኬት ፈልግ',
     'search_2'          => '2 አሃዝ ፈልግ',
     'search'            => 'ፈልግ',
+    'ticket_count'      => '{shown}/{total} ትኬቶች',
     'no_tickets'        => 'እስካሁን የሚሸጥ ትኬት የለም።',
     'nothing_matches'   => 'ከ{q} ጋር የሚዛመድ የለም።',
     'your_tickets'      => 'የእርስዎ ትኬቶች',

@@ -53,6 +53,7 @@ $routes->group('admin', ['filter' => 'admin'], static function ($routes) {
     $routes->post('patterns/(:num)/more', 'Admin\Patterns::more/$1');
 
     $routes->get('register', 'Admin\Register::create');
+    $routes->get('register/tickets', 'Admin\Register::tickets');
     $routes->post('register', 'Admin\Register::save');
 
     $routes->get('approvals', 'Admin\Approvals::index');

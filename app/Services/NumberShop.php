@@ -290,6 +290,44 @@ final class NumberShop
     }
 
     /**
+     * Available tickets the desk can buy for a customer.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function saleTicketsMatching(string $q, int $limit = 24): array
+    {
+        $digits = preg_replace('/\D/', '', $q) ?? '';
+
+        if (strlen($digits) < 2) {
+            return [];
+        }
+
+        $digits = substr($digits, 0, 5);
+        $rows   = [];
+
+        foreach ($this->onSaleTickets() as $ticket) {
+            if (! str_contains((string) $ticket['number'], $digits)) {
+                continue;
+            }
+
+            $rows[] = $ticket;
+        }
+
+        usort($rows, static function (array $a, array $b) use ($digits): int {
+            $exactA = (string) $a['number'] === $digits ? 0 : 1;
+            $exactB = (string) $b['number'] === $digits ? 0 : 1;
+
+            if ($exactA !== $exactB) {
+                return $exactA <=> $exactB;
+            }
+
+            return strcmp((string) $a['number'], (string) $b['number']);
+        });
+
+        return array_slice($rows, 0, max(1, $limit));
+    }
+
+    /**
      * @param array<string, mixed> $number
      * @param array<string, mixed> $pattern
      */
@@ -314,7 +352,7 @@ final class NumberShop
             }
         }
 
-        return $needle !== '' && mb_stripos('winner-' . $ticket, $needle) !== false;
+        return $needle !== '' && mb_stripos($ticket, $needle) !== false;
     }
 
     /**
@@ -768,20 +806,64 @@ final class NumberShop
      */
     public function register(int $id, array $input)
     {
-        $name   = trim(preg_replace('/\s+/', ' ', (string) ($input['buyer_name'] ?? '')) ?? '');
+        $holders = is_array($input['holders'] ?? null) ? $input['holders'] : [];
+        $holders[$id] = (string) ($holders[$id] ?? $input['buyer_name'] ?? '');
+        $input['holders'] = $holders;
+
+        if (($input['receipt'] ?? '') !== '' && ! isset($input['receipts'])) {
+            $input['receipts'] = [[
+                'name' => (string) $input['receipt'],
+                'mime' => (string) ($input['receipt_mime'] ?? ''),
+            ]];
+        }
+
+        $saved = $this->registerMany([$id], $input);
+
+        return is_array($saved) ? ($saved[0] ?? 'That number is not on sale.') : $saved;
+    }
+
+    /**
+     * Desk sale for one or more tickets. A receipt is optional.
+     *
+     * @param list<int> $ids
+     * @param array<string, mixed> $input
+     *
+     * @return list<array<string, mixed>>|string
+     */
+    public function registerMany(array $ids, array $input)
+    {
+        $ids    = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
         $phone  = Customers::canonical((string) ($input['buyer_phone'] ?? ''));
         $ftRaw  = trim((string) ($input['ft'] ?? ''));
         $ft     = $ftRaw === '' ? '' : self::normalizeFt($ftRaw);
         $sender = self::normalizeSender((string) ($input['sender_name'] ?? ''));
         $paidOn = self::normalizePaidOn((string) ($input['paid_on'] ?? ''));
         $paidRaw = trim((string) ($input['paid_on'] ?? ''));
+        $channel = (string) ($input['channel'] ?? 'desk');
+        $holders = [];
 
-        if ($name === '' || mb_strlen($name) < 2 || mb_strlen($name) > 80) {
-            return 'Enter the buyer name.';
+        foreach ((array) ($input['holders'] ?? []) as $id => $name) {
+            $holders[(int) $id] = trim(preg_replace('/\s+/', ' ', (string) $name) ?? '');
+        }
+
+        if ($ids === []) {
+            return 'Choose at least one ticket to buy.';
         }
 
         if ($phone === null) {
             return 'Enter an Ethiopian mobile number.';
+        }
+
+        if (! in_array($channel, ['desk', 'telegram', 'whatsapp', 'imo'], true)) {
+            return 'Choose how the customer sent the tickets.';
+        }
+
+        foreach ($ids as $id) {
+            $name = $holders[$id] ?? '';
+
+            if ($name === '' || mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+                return 'Enter a name for every ticket.';
+            }
         }
 
         if ($ftRaw !== '' && $ft === '') {
@@ -792,12 +874,13 @@ final class NumberShop
             return 'Enter a valid transaction date, or leave it empty.';
         }
 
-        $result = null;
+        $receipts = is_array($input['receipts'] ?? null) ? $input['receipts'] : [];
+        $result   = null;
 
-        $this->change('numbers', function (array &$rows) use ($id, $input, $name, $phone, $ft, $sender, $paidOn, &$result): bool {
+        $this->change('numbers', function (array &$rows) use ($ids, $input, $holders, $phone, $ft, $sender, $paidOn, $channel, $receipts, &$result): bool {
             if ($ft !== '') {
                 foreach ($rows as $existing) {
-                    if ((int) $existing['id'] === $id) {
+                    if (in_array((int) $existing['id'], $ids, true)) {
                         continue;
                     }
 
@@ -809,52 +892,66 @@ final class NumberShop
                 }
             }
 
-            foreach ($rows as &$row) {
-                if ((int) $row['id'] !== $id) {
-                    continue;
+            $found = [];
+
+            foreach ($rows as $index => $row) {
+                $id = (int) $row['id'];
+
+                if (in_array($id, $ids, true)) {
+                    $found[$id] = $index;
+                }
+            }
+
+            $saved = [];
+
+            foreach ($ids as $offset => $id) {
+                if (! isset($found[$id])) {
+                    $result = 'That number is not on sale.';
+
+                    return false;
                 }
 
-                $pattern = $this->pattern((int) $row['pattern_id']);
+                $index   = $found[$id];
+                $pattern = $this->pattern((int) $rows[$index]['pattern_id']);
 
                 if ($pattern === null || ! $this->onSale($pattern)) {
-                    $result = 'That number is no longer on sale.';
+                    $result = ticket_no((string) $rows[$index]['number']) . ' is no longer on sale.';
 
                     return false;
                 }
 
-                if ($row['status'] !== 'available') {
-                    $result = 'That number has already been taken.';
+                if ($rows[$index]['status'] !== 'available') {
+                    $result = ticket_no((string) $rows[$index]['number']) . ' has already been taken.';
 
                     return false;
                 }
 
-                $receipt = (string) ($input['receipt'] ?? '');
+                $receipt = (string) ($receipts[$offset]['name'] ?? '');
+                $mime    = (string) ($receipts[$offset]['mime'] ?? ($input['receipt_mime'] ?? ''));
 
-                $row['status']       = 'ready';
-                $row['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
-                $row['buyer_name']   = $name;
-                $row['buyer_phone']  = $phone;
-                $row['method']       = 'manual';
-                $row['reference']    = $ft !== '' ? $ft : null;
-                $row['receipt']      = $receipt !== '' ? $receipt : null;
-                $row['receipt_mime'] = $receipt !== '' ? ($input['receipt_mime'] ?? null) : null;
-                $row['ft']           = $ft !== '' ? $ft : null;
-                $row['sender_name']  = $sender !== '' ? $sender : null;
-                $row['paid_on']      = $paidOn !== '' ? $paidOn : null;
-                $row['bought_at']    = date('Y-m-d H:i');
-                $row['approved_at']  = date('Y-m-d H:i');
-                $result              = $this->present($row, $pattern);
-
-                return true;
+                $rows[$index]['status']       = 'ready';
+                $rows[$index]['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
+                $rows[$index]['buyer_name']   = $holders[$id];
+                $rows[$index]['buyer_phone']  = $phone;
+                $rows[$index]['method']       = 'manual';
+                $rows[$index]['channel']      = $channel;
+                $rows[$index]['reference']    = $ft !== '' ? $ft : null;
+                $rows[$index]['receipt']      = $receipt !== '' ? $receipt : null;
+                $rows[$index]['receipt_mime'] = $receipt !== '' ? ($mime !== '' ? $mime : null) : null;
+                $rows[$index]['ft']           = $ft !== '' ? $ft : null;
+                $rows[$index]['sender_name']  = $sender !== '' ? $sender : null;
+                $rows[$index]['paid_on']      = $paidOn !== '' ? $paidOn : null;
+                $rows[$index]['bought_at']    = date('Y-m-d H:i');
+                $rows[$index]['approved_at']  = date('Y-m-d H:i');
+                $saved[] = $this->present($rows[$index], $pattern);
             }
-            unset($row);
 
-            $result = 'That number is not on sale.';
+            $result = $saved;
 
-            return false;
+            return true;
         });
 
-        return $result ?? 'That number is not on sale.';
+        return $result ?? 'Those tickets are not on sale.';
     }
 
     /**
@@ -1476,6 +1573,7 @@ final class NumberShop
             'buyer_name'   => $number['buyer_name'],
             'buyer_phone'  => $number['buyer_phone'],
             'method'       => $number['method'],
+            'channel'      => (string) ($number['channel'] ?? ''),
             'reference'    => $number['reference'],
             'receipt'      => $number['receipt'],
             'receipt_mime' => $number['receipt_mime'],

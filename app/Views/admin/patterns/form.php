@@ -207,7 +207,7 @@ $digits = 5;
                         <?php if ($number['status'] === 'pending') : ?>
                             · <a href="<?= site_url('admin/approvals/' . $number['id']) ?>">Review receipt</a>
                         <?php elseif ($number['status'] === 'available') : ?>
-                            · <a href="<?= site_url('admin/register?ticket=' . $number['id']) ?>">Register</a>
+                            · <a href="<?= site_url('admin/register?ticket=' . $number['id']) ?>">Buy</a>
                         <?php endif ?>
                     </td>
                 </tr>

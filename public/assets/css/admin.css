@@ -618,6 +618,51 @@ form.stack > label { margin-bottom: 0; }
 
 .ticket-results small { color: var(--muted); }
 
+.buy-desk-label {
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.buy-picked {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.buy-picked li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f7f9ff;
+}
+
+.buy-picked button {
+    min-height: 36px;
+    padding: 6px 10px;
+}
+
+.buy-total {
+    margin: 10px 0 0;
+    font-weight: 700;
+}
+
+.buy-holders {
+    display: grid;
+    gap: 10px;
+}
+
+.buy-holders[hidden],
+.generate-modes[hidden],
+[data-holder-one][hidden] {
+    display: none !important;
+}
+
 .inline-danger { padding: 0; margin-top: 12px; }
 
 .login-card label { display: block; margin: 14px 0 6px; font-weight: 600; }

@@ -41,6 +41,7 @@ return [
     'search_ticket'     => 'ትኬት ድለ',
     'search_2'          => '2 ኣሃዝ ድለ',
     'search'            => 'ድለ',
+    'ticket_count'      => '{shown}/{total} ትኬታት',
     'no_tickets'        => 'ክሳብ ሕጂ ዝሽየጥ ትኬት የለን።',
     'nothing_matches'   => 'ምስ {q} ዝሰማማዕ የለን።',
     'your_tickets'      => 'ትኬታትካ',
