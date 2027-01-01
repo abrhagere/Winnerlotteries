@@ -7,7 +7,7 @@
         <a class="button" href="<?= site_url('admin/patterns/create') ?>">Generate tickets</a>
     </div>
 </div>
-<p class="muted">Ticket numbers run from 00000 to 99999. Generate random tickets, then customers pick them on the buy page.</p>
+<p class="muted">Ticket numbers run from 00000 to 99999. Generate by range or by ticket number, then customers pick them on the buy page.</p>
 <table>
     <thead>
         <tr>

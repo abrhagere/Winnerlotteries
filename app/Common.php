@@ -19,7 +19,7 @@ if (! function_exists('current_lang')) {
     {
         $lang = service('language')->getLocale();
 
-        return in_array($lang, ['en', 'am', 'ti'], true) ? $lang : 'en';
+        return in_array($lang, ['en', 'am', 'ti'], true) ? $lang : 'ti';
     }
 }
 
@@ -43,10 +43,44 @@ if (! function_exists('t')) {
     }
 }
 
+if (! function_exists('admin_area')) {
+    function admin_area(): bool
+    {
+        if (PHP_SAPI === 'cli') {
+            return true;
+        }
+
+        try {
+            $path = trim((string) service('request')->getUri()->getPath(), '/');
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return (bool) preg_match('#(^|/)admin(/|$)#', $path);
+    }
+}
+
+if (! function_exists('currency_name')) {
+    function currency_name(): string
+    {
+        if (admin_area()) {
+            return 'ETB';
+        }
+
+        return t('currency');
+    }
+}
+
 if (! function_exists('etb')) {
     function etb(int $amount): string
     {
-        return 'ETB ' . number_format($amount, 0, '.', ',');
+        $formatted = number_format($amount, 0, '.', ',');
+
+        if (admin_area() || current_lang() === 'en') {
+            return 'ETB ' . $formatted;
+        }
+
+        return $formatted . ' ' . currency_name();
     }
 }
 
@@ -133,6 +167,51 @@ if (! function_exists('place_label')) {
             3       => 'rd',
             default => 'th',
         };
+    }
+}
+
+if (! function_exists('place_name')) {
+    function place_name(int $place): string
+    {
+        if ($place < 1) {
+            return '';
+        }
+
+        return match (current_lang()) {
+            'am'    => $place . 'ኛ',
+            'ti'    => $place . 'ይ',
+            default => place_label($place),
+        };
+    }
+}
+
+if (! function_exists('place_from_text')) {
+    function place_from_text(string $label): int
+    {
+        $digits = preg_replace('/\D+/', '', $label) ?? '';
+
+        return $digits === '' ? 0 : (int) $digits;
+    }
+}
+
+if (! function_exists('prize_name')) {
+    function prize_name(string $name): string
+    {
+        $key = mb_strtolower(trim($name));
+        $map = [
+            'home'        => 'prize_home',
+            'house'       => 'prize_home',
+            'car'         => 'prize_car',
+            'motor'       => 'prize_motor',
+            'motorcycle'  => 'prize_motor',
+            'scooter'     => 'prize_motor',
+        ];
+
+        if (! isset($map[$key])) {
+            return $name;
+        }
+
+        return t($map[$key]);
     }
 }
 

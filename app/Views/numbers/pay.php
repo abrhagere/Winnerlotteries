@@ -85,7 +85,7 @@ $holderNames = is_array($booking['names'] ?? null) ? $booking['names'] : [];
                         <dl>
                             <div><dt><?= esc(t('transaction_no')) ?></dt><dd>1234567890123</dd></div>
                             <div><dt><?= esc(t('date')) ?></dt><dd>2026-12-29 09:30:45</dd></div>
-                            <div><dt><?= esc(t('amount')) ?></dt><dd>1,500.00 ETB</dd></div>
+                            <div><dt><?= esc(t('amount')) ?></dt><dd><?= esc(current_lang() === 'en' ? '1,500.00 ETB' : '1,500.00 ' . currency_name()) ?></dd></div>
                             <div><dt><?= esc(t('reference')) ?></dt><dd>987654321</dd></div>
                         </dl>
                         <p class="receipt-sample-ok">

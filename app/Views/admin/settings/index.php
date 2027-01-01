@@ -45,22 +45,36 @@ $tabs = [
     </section>
 
     <?php elseif ($tab === 'prizes') : ?>
+    <?php
+    $nextPlace = 1;
+    foreach ($prizes as $prize) {
+        $nextPlace = max($nextPlace, (int) $prize['place'] + 1);
+    }
+    ?>
     <section aria-label="Prizes">
         <div class="pad">
-            <p class="hint">1 is shown as 1st. Each prize has a picture, a price, and a short description.</p>
+            <p class="hint">Order sets the homepage slider. 1 is shown first as 1st. Each prize needs a picture, a price, and a short description.</p>
             <?php if ($prizes === []) : ?>
                 <p>No prizes yet.</p>
             <?php endif ?>
             <?php foreach ($prizes as $prize) : ?>
-                <div class="setting-row slide">
+                <div class="setting-row slide prize-row">
                     <img src="<?= base_url($prize['file']) ?>" alt="">
                     <strong class="place"><?= esc($prize['place_label']) ?></strong>
                     <form method="post" enctype="multipart/form-data" action="<?= site_url('admin/settings/prizes/' . $prize['id']) ?>">
                         <?= csrf_field() ?>
-                        <input name="place" type="number" min="1" max="20" required value="<?= (int) $prize['place'] ?>" aria-label="Place">
-                        <input name="amount" type="number" min="1" required value="<?= (int) $prize['amount'] ?>" aria-label="Prize in birr">
-                        <input name="description" required maxlength="180" value="<?= esc($prize['description']) ?>" aria-label="Description">
-                        <input name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Replace picture">
+                        <label>Order
+                            <input name="place" type="number" min="1" max="20" required value="<?= (int) $prize['place'] ?>">
+                        </label>
+                        <label>Prize in birr
+                            <input name="amount" type="number" min="1" required value="<?= (int) $prize['amount'] ?>">
+                        </label>
+                        <label>Description
+                            <input name="description" required maxlength="180" value="<?= esc($prize['description']) ?>">
+                        </label>
+                        <label>Picture
+                            <input name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                        </label>
                         <button type="submit">Save</button>
                     </form>
                     <form method="post" action="<?= site_url('admin/settings/prizes/' . $prize['id'] . '/delete') ?>" onsubmit="return confirm('Remove this prize?')">
@@ -69,12 +83,20 @@ $tabs = [
                     </form>
                 </div>
             <?php endforeach ?>
-            <form class="setting-row add" method="post" enctype="multipart/form-data" action="<?= site_url('admin/settings/prizes') ?>">
+            <form class="setting-row add prize-row" method="post" enctype="multipart/form-data" action="<?= site_url('admin/settings/prizes') ?>">
                 <?= csrf_field() ?>
-                <input name="place" type="number" min="1" max="20" required placeholder="1" aria-label="Place">
-                <input name="amount" type="number" min="1" required placeholder="Birr" aria-label="Prize in birr">
-                <input name="description" required maxlength="180" placeholder="Description" aria-label="Description">
-                <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Prize picture">
+                <label>Order
+                    <input name="place" type="number" min="1" max="20" required value="<?= (int) $nextPlace ?>">
+                </label>
+                <label>Prize in birr
+                    <input name="amount" type="number" min="1" required placeholder="Birr">
+                </label>
+                <label>Description
+                    <input name="description" required maxlength="180" placeholder="Home, Car, Motor">
+                </label>
+                <label>Picture
+                    <input name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+                </label>
                 <button type="submit">Add prize</button>
             </form>
         </div>
@@ -83,7 +105,7 @@ $tabs = [
     <?php elseif ($tab === 'images') : ?>
     <section aria-label="Pictures">
         <div class="pad">
-            <p class="hint">These pictures appear beside the search on the home page.</p>
+            <p class="hint">Prize pictures on the homepage slider come from the Prizes tab. These extra pictures are used only when no prize is saved.</p>
             <?php if ($images === []) : ?>
                 <p>No pictures yet. The homepage slider stays empty until you add one.</p>
             <?php endif ?>

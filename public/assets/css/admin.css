@@ -391,8 +391,68 @@ form.stack > .hint,
 form.stack > .muted,
 form.stack > p,
 form.stack > .ticket-pick,
-form.stack > .pattern-field {
+form.stack > .pattern-field,
+form.stack > .generate-modes,
+form.stack > .range-fields {
     grid-column: 1 / -1;
+}
+
+.generate-modes {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.generate-modes legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.generate-mode {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border: 1px solid #d7e0dc;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.generate-mode input {
+    margin-top: 4px;
+}
+
+.generate-mode span {
+    display: grid;
+    gap: 2px;
+}
+
+.generate-mode small {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.generate-mode.is-on,
+.generate-mode:has(input:checked) {
+    border-color: #0b2f8a;
+    background: #e8eefc;
+}
+
+.range-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px 16px;
+}
+
+.range-fields[hidden],
+.pattern-field[hidden] {
+    display: none !important;
 }
 
 .pattern-field {
@@ -660,6 +720,10 @@ form.stack > label { margin-bottom: 0; }
 @media (min-width: 720px) {
     form.stack { grid-template-columns: 1fr 1fr; }
 
+    .generate-modes { grid-template-columns: 1fr 1fr; }
+
+    .range-fields { grid-template-columns: 1fr 1fr; }
+
     .login-body { padding: 24px; }
 
     .login-card { padding: 28px; }
@@ -746,6 +810,27 @@ form.stack > label { margin-bottom: 0; }
     height: 64px;
     object-fit: cover;
     border-radius: 10px;
+}
+
+.prize-row label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.prize-row label input {
+    width: 100%;
+    font-weight: 500;
+}
+
+.prize-row.add {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: end;
 }
 
 .setting-pay {
@@ -864,6 +949,13 @@ form.stack > label { margin-bottom: 0; }
 
     .setting-row input,
     .setting-row button { width: auto; }
+
+    .prize-row,
+    .prize-row form { align-items: end; }
+
+    .prize-row.add {
+        grid-template-columns: 90px 140px minmax(140px, 1fr) minmax(160px, 1fr) auto;
+    }
 }
 
 .theme-toggle {

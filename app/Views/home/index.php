@@ -3,15 +3,23 @@
 <?= $this->section('content') ?>
 <?php
 $slides = $prizes ?? [];
-$first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
+$first  = $slides[0] ?? ['place' => 1, 'description' => 'Home'];
+$prizeTitle = static function (array $slide): string {
+    return prize_name((string) ($slide['description'] ?? ''));
+};
+$drawPlace = static function (array $slide): string {
+    $place = (int) ($slide['place'] ?? 0);
+
+    return $place > 0 ? place_name($place) . ' ' . t('draw') : t('draw');
+};
 ?>
 <section class="zemen-home">
     <div class="zemen-hero" data-slider>
         <div class="zemen-hero-view">
             <div class="zemen-hero-track" data-slider-track>
                 <?php foreach ($slides as $index => $slide) : ?>
-                    <figure class="<?= $index === 0 ? 'is-active' : '' ?>" data-draw-place="<?= esc(($slide['place_label'] ?? '') !== '' ? $slide['place_label'] . ' ' . t('draw') : t('draw')) ?>" data-draw-prize="<?= esc(t('winner') . ' ' . (string) ($slide['description'] ?? '')) ?>">
-                        <img src="<?= base_url((string) $slide['file']) ?>" alt="<?= esc((string) ($slide['alt'] ?? $slide['description'] ?? 'Prize')) ?>" width="1280" height="720">
+                    <figure class="<?= $index === 0 ? 'is-active' : '' ?>" data-draw-place="<?= esc($drawPlace($slide)) ?>" data-draw-prize="<?= esc(t('winner') . ' ' . $prizeTitle($slide)) ?>">
+                        <img src="<?= base_url((string) $slide['file']) ?>" alt="<?= esc($prizeTitle($slide) !== '' ? $prizeTitle($slide) : t('prize')) ?>" width="1280" height="720">
                     </figure>
                 <?php endforeach ?>
             </div>
@@ -20,13 +28,13 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
             <p class="zemen-am" lang="am">ዘመን ሎተሪ</p>
             <h1>ZEMEN LOTTERY</h1>
         </div>
-        <p class="zemen-draw"><span data-draw-place><?= esc(($first['place_label'] ?? '1st') . ' ' . t('draw')) ?></span> <span data-draw-prize><?= esc(t('winner') . ' ' . (string) ($first['description'] ?? 'Home')) ?></span></p>
+        <p class="zemen-draw"><span data-draw-place><?= esc($drawPlace($first)) ?></span> <span data-draw-prize><?= esc(t('winner') . ' ' . ($prizeTitle($first) !== '' ? $prizeTitle($first) : t('prize_home'))) ?></span></p>
         <?php if (count($slides) > 1) : ?>
             <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="<?= esc(t('previous_prize')) ?>">‹</button>
             <button class="prize-slider-btn next" type="button" data-slider-next aria-label="<?= esc(t('next_prize')) ?>">›</button>
             <div class="prize-dots">
                 <?php foreach ($slides as $index => $slide) : ?>
-                    <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="<?= esc(t('show_prize', ['name' => (string) ($slide['description'] ?? t('prize'))])) ?>"></button>
+                    <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="<?= esc(t('show_prize', ['name' => $prizeTitle($slide) !== '' ? $prizeTitle($slide) : t('prize')])) ?>"></button>
                 <?php endforeach ?>
             </div>
         <?php endif ?>

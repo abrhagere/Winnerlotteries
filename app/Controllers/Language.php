@@ -11,7 +11,7 @@ class Language extends BaseController
         $lang = (string) $this->request->getPost('lang');
 
         if (! in_array($lang, ['en', 'am', 'ti'], true)) {
-            $lang = 'en';
+            $lang = 'ti';
         }
 
         session()->set('site_lang', $lang);

@@ -253,7 +253,9 @@
         }
 
         if (totalEl) {
-            totalEl.textContent = total.toLocaleString('en-US') + ' ETB';
+            var formatted = total.toLocaleString('en-US');
+            var currency = window.siteI18n.currency || 'ETB';
+            totalEl.textContent = window.siteI18n.currencyAfter ? (formatted + ' ' + currency) : (currency + ' ' + formatted);
         }
 
         if (button) {

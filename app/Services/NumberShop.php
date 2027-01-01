@@ -428,7 +428,9 @@ final class NumberShop
         $duplicate = $this->findOpen((int) $input['digits'], (string) $input['pattern']);
 
         if ($duplicate !== null) {
-            return 'Tickets in this range are already on sale. Add more from that page.';
+            return ((string) $input['pattern'] === self::RANGE_PATTERN)
+                ? 'Tickets in this range are already on sale. Add more from that page.'
+                : 'Tickets with those digits are already on sale. Add more from that page.';
         }
 
         $id = $this->change('patterns', function (array &$rows) use ($input): int {

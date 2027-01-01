@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/app.css') ?>">
 </head>
-<body class="<?= ! empty($home) ? 'is-home' : ((! empty($selectTickets) || ! empty($submitPayment) || ! empty($paymentMethod) || ! empty($holderDetails)) ? 'is-select' : '') ?>">
+<body class="<?= ! empty($home) ? 'is-home' : ((! empty($selectTickets) || ! empty($submitPayment) || ! empty($paymentMethod) || ! empty($holderDetails)) ? 'is-select' : '') ?>" style="--copied-label: '<?= esc(t('copied'), 'css') ?>'">
     <a class="skip" href="#content"><?= esc(t('skip')) ?></a>
     <?= $this->include('partials/install_banner') ?>
     <?= $this->include('partials/header') ?>

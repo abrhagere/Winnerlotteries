@@ -105,7 +105,7 @@ class Numbers extends BaseController
 
         return view('numbers/details', [
             'title'         => t('your_details'),
-            'description'   => 'Enter a phone number and the name for each ticket.',
+            'description'   => t('details_lede'),
             'holderDetails' => true,
             'tickets'       => $tickets,
             'booking'       => $booking,
@@ -347,7 +347,7 @@ class Numbers extends BaseController
                 }
             }
 
-            return redirect()->back()->withInput()->with('number_errors', [$bought]);
+            return redirect()->back()->withInput()->with('number_errors', [$this->customerShopError($bought)]);
         }
 
         foreach ($tickets as $ticket) {
@@ -392,11 +392,11 @@ class Numbers extends BaseController
         $phone = Customers::canonical((string) $this->request->getPost('buyer_phone'));
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
-            return 'Enter your name.';
+            return t('enter_name');
         }
 
         if ($phone === null) {
-            return 'Enter an Ethiopian mobile number, such as 0911000000.';
+            return t('enter_phone');
         }
 
         $existing = service('customers')->findByPhone($phone);
@@ -487,8 +487,8 @@ class Numbers extends BaseController
         $pattern['numbers'] = $slice['rows'];
 
         return view('numbers/pattern', [
-            'title'       => 'Pattern ' . $pattern['pattern'],
-            'description' => 'Prize, deadline, and tickets for pattern ' . $pattern['pattern'] . '.',
+            'title'       => t('pattern') . ' ' . $pattern['pattern'],
+            'description' => t('pattern_desc', ['pattern' => (string) $pattern['pattern']]),
             'pattern'     => $pattern,
             'page'        => $slice['page'],
             'pages'       => $slice['pages'],
@@ -551,7 +551,7 @@ class Numbers extends BaseController
                 }
             }
 
-            return redirect()->back()->withInput()->with('number_errors', [$bought]);
+            return redirect()->back()->withInput()->with('number_errors', [$this->customerShopError($bought)]);
         }
 
         $this->remember($id);
@@ -673,8 +673,8 @@ class Numbers extends BaseController
     {
         if ($number['status'] === 'available') {
             return view('numbers/taken', [
-                'title'       => 'Sales closed',
-                'description' => 'This pattern is no longer on sale.',
+                'title'       => t('sales_closed'),
+                'description' => t('sales_closed_copy'),
                 'number'      => $number,
                 'owned'       => false,
             ]);
@@ -686,8 +686,8 @@ class Numbers extends BaseController
             : ticket_mask((string) $number['number']);
 
         return view($owned ? 'numbers/ticket' : 'numbers/taken', [
-            'title'       => $owned ? t('ticket_title', ['number' => $label]) : 'Number taken',
-            'description' => $owned ? 'Status of ticket ' . $label . '.' : 'This number has already been taken.',
+            'title'       => $owned ? t('ticket_title', ['number' => $label]) : t('number_taken'),
+            'description' => $owned ? t('ticket_status', ['number' => $label]) : t('number_taken_copy'),
             'number'      => $number,
             'label'       => $label,
             'owned'       => $owned,
@@ -760,5 +760,17 @@ class Numbers extends BaseController
         $owned = session('owned_numbers');
 
         return is_array($owned) && ! empty($owned[(int) $number['id']]);
+    }
+
+    private function customerShopError(string $message): string
+    {
+        return match ($message) {
+            'That number is no longer on sale.' => t('no_longer_sale'),
+            'That number has already been taken.' => t('number_taken_copy'),
+            'That number is not on sale.' => t('not_on_sale'),
+            'Attach the transfer receipt.' => t('attach_receipt'),
+            'Choose at least two tickets.' => t('choose_ticket'),
+            default => $message,
+        };
     }
 }

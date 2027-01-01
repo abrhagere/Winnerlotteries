@@ -97,7 +97,7 @@ foreach ($numbers as $ticket) {
                 <span class="select-info" aria-hidden="true">i</span>
                 <p>
                     <span><?= esc(t('selected')) ?> <b data-selected-count><?= count($chosen) ?></b> <span data-selected-noun><?= esc(count($chosen) === 1 ? t('ticket') : t('tickets')) ?></span></span>
-                    <span><?= esc(t('total')) ?> <b data-selected-total><?= esc(number_format(array_sum(array_map(static fn (array $ticket): int => (int) $ticket['price'], $chosen)), 0, '.', ',') . ' ETB') ?></b></span>
+                    <span><?= esc(t('total')) ?> <b data-selected-total><?= esc(etb(array_sum(array_map(static fn (array $ticket): int => (int) $ticket['price'], $chosen)))) ?></b></span>
                 </p>
             </div>
 

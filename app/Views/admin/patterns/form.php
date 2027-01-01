@@ -21,18 +21,68 @@ $deadline = str_replace(' ', 'T', $field('deadline', date('Y-m-d', strtotime('+2
 $digits = 5;
 ?>
 <?php if ($pattern === null) : ?>
-    <form class="stack" method="post" action="<?= site_url('admin/patterns/save') ?>">
+    <?php
+    $generateBy = $field('generate_by', 'range');
+    if (! in_array($generateBy, ['range', 'number'], true)) {
+        $generateBy = 'range';
+    }
+    $postedPatterns = old('patterns');
+    $selected = [];
+
+    if (is_array($postedPatterns)) {
+        foreach ($postedPatterns as $item) {
+            $item = preg_replace('/\D/', '', (string) $item) ?? '';
+
+            if ($item !== '') {
+                $selected[$item] = $item;
+            }
+        }
+    }
+
+    $options = array_values(array_unique(array_merge($presets ?? [], array_values($selected))));
+    ?>
+    <form class="stack" method="post" action="<?= site_url('admin/patterns/save') ?>" id="generate-form">
         <?= csrf_field() ?>
         <header class="form-head">
             <h1>Generate tickets</h1>
-            <p>Ticket numbers run from 00000 to 99999. Click Generate to put random tickets from this range on sale.</p>
+            <p>Ticket numbers run from 00000 to 99999. Choose a range, or generate by ticket number.</p>
         </header>
-        <label for="range_from">From
-            <input id="range_from" name="range_from" inputmode="numeric" maxlength="5" required value="<?= esc($field('range_from', '00000')) ?>">
-        </label>
-        <label for="range_to">To
-            <input id="range_to" name="range_to" inputmode="numeric" maxlength="5" required value="<?= esc($field('range_to', '99999')) ?>">
-        </label>
+        <fieldset class="generate-modes">
+            <legend>Generate by</legend>
+            <label class="generate-mode<?= $generateBy === 'range' ? ' is-on' : '' ?>">
+                <input type="radio" name="generate_by" value="range" <?= $generateBy === 'range' ? 'checked' : '' ?>>
+                <span>
+                    <strong>Range</strong>
+                    <small>Random tickets from 00000 to 99999</small>
+                </span>
+            </label>
+            <label class="generate-mode<?= $generateBy === 'number' ? ' is-on' : '' ?>">
+                <input type="radio" name="generate_by" value="number" <?= $generateBy === 'number' ? 'checked' : '' ?>>
+                <span>
+                    <strong>Number</strong>
+                    <small>Ticket numbers, or digits each ticket contains</small>
+                </span>
+            </label>
+        </fieldset>
+        <div class="range-fields" id="range-fields" <?= $generateBy === 'number' ? 'hidden' : '' ?>>
+            <label for="range_from">From
+                <input id="range_from" name="range_from" inputmode="numeric" maxlength="5" value="<?= esc($field('range_from', '00000')) ?>">
+            </label>
+            <label for="range_to">To
+                <input id="range_to" name="range_to" inputmode="numeric" maxlength="5" value="<?= esc($field('range_to', '99999')) ?>">
+            </label>
+        </div>
+        <div class="pattern-field" id="number-fields" <?= $generateBy === 'range' ? 'hidden' : '' ?>>
+            <label for="pattern-search">Ticket numbers</label>
+            <div class="pattern-control" id="pattern-control">
+                <div class="pattern-picks" id="pattern-picks"></div>
+                <input id="pattern-search" name="pattern_add" type="search" inputmode="numeric" maxlength="5" placeholder="Type 00445 or digits such as 45" autocomplete="off" aria-autocomplete="list" aria-controls="pattern-menu" aria-expanded="false">
+                <ul class="pattern-menu" id="pattern-menu" role="listbox" hidden></ul>
+            </div>
+            <div id="pattern-values"></div>
+            <p class="hint">Type a 5-digit ticket number, or shorter digits to generate tickets that contain them. Press Enter to add.</p>
+            <script type="application/json" id="pattern-data"><?= json_encode(['options' => $options, 'selected' => array_values($selected)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+        </div>
         <label for="count">Tickets to generate
             <input id="count" name="count" type="number" min="1" max="200" required value="<?= esc($field('count', '24')) ?>">
         </label>
@@ -168,6 +218,36 @@ $digits = 5;
 <?php else : ?>
     <script>
         (function () {
+            var form = document.getElementById('generate-form');
+            var rangeFields = document.getElementById('range-fields');
+            var numberFields = document.getElementById('number-fields');
+            var fromInput = document.getElementById('range_from');
+            var toInput = document.getElementById('range_to');
+            if (!form || !rangeFields || !numberFields) return;
+
+            function mode() {
+                var checked = form.querySelector('input[name="generate_by"]:checked');
+                return checked ? checked.value : 'range';
+            }
+
+            function paintMode() {
+                var byNumber = mode() === 'number';
+                rangeFields.hidden = byNumber;
+                numberFields.hidden = !byNumber;
+                if (fromInput) fromInput.required = !byNumber;
+                if (toInput) toInput.required = !byNumber;
+                form.querySelectorAll('.generate-mode').forEach(function (label) {
+                    var input = label.querySelector('input');
+                    label.classList.toggle('is-on', !!(input && input.checked));
+                });
+            }
+
+            form.querySelectorAll('input[name="generate_by"]').forEach(function (input) {
+                input.addEventListener('change', paintMode);
+            });
+            paintMode();
+        })();
+        (function () {
             var dataNode = document.getElementById('pattern-data');
             var digits = { value: '5' };
             var search = document.getElementById('pattern-search');
@@ -238,7 +318,7 @@ $digits = 5;
                 if (!query && matches.length === 0 && menu.children.length === 0) {
                     var empty = document.createElement('li');
                     empty.className = 'pattern-empty';
-                    empty.textContent = 'Type digits to add a pattern.';
+                    empty.textContent = 'Type a ticket number or digits.';
                     menu.appendChild(empty);
                 }
                 var show = menu.children.length > 0;

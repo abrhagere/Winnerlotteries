@@ -41,7 +41,48 @@ class Patterns extends BaseController
             return redirect()->back()->withInput()->with('errors', [$input]);
         }
 
-        $shop     = service('numberShop');
+        $shop = service('numberShop');
+
+        if (($input['generate_by'] ?? '') === 'number') {
+            $created  = [];
+            $problems = [];
+
+            foreach ($input['patterns'] as $pattern) {
+                $one            = $input;
+                $one['pattern'] = $pattern;
+                $result         = $shop->createPattern($one);
+
+                if (is_string($result)) {
+                    $problems[] = $pattern . ': ' . $result;
+                    continue;
+                }
+
+                $created[] = $result;
+            }
+
+            if ($created === []) {
+                return redirect()->back()->withInput()->with('errors', $problems === [] ? ['The tickets could not be saved.'] : $problems);
+            }
+
+            $messages = [];
+
+            foreach ($created as $row) {
+                $messages[] = $this->addedMessage((int) $row['added'], (int) $input['count'], (string) $row['pattern']);
+            }
+
+            $redirect = count($created) === 1
+                ? redirect()->to(site_url('admin/patterns/' . $created[0]['id']))
+                : redirect()->to(site_url('admin/patterns'));
+
+            $redirect = $redirect->with('ok', implode(' ', $messages));
+
+            if ($problems !== []) {
+                $redirect = $redirect->with('errors', $problems);
+            }
+
+            return $redirect;
+        }
+
         $existing = $shop->openRange();
 
         if ($existing !== null) {
@@ -135,7 +176,11 @@ class Patterns extends BaseController
             return redirect()->back()->with('errors', [$added]);
         }
 
-        return redirect()->back()->with('ok', $this->addedMessage((int) $added['added'], $count, (string) $pattern['pattern']));
+        $label = (($pattern['pattern'] ?? '') === NumberShop::RANGE_PATTERN)
+            ? $this->rangeLabel($pattern)
+            : (string) $pattern['pattern'];
+
+        return redirect()->back()->with('ok', $this->addedMessage((int) $added['added'], $count, $label));
     }
 
     /**
@@ -203,6 +248,34 @@ class Patterns extends BaseController
             return $input;
         }
 
+        $mode = (string) $this->request->getPost('generate_by');
+
+        if (! in_array($mode, ['range', 'number'], true)) {
+            $mode = 'range';
+        }
+
+        $count = (int) $this->request->getPost('count');
+
+        if ($count < 1 || $count > 200) {
+            return 'Generate between 1 and 200 tickets.';
+        }
+
+        $input['digits']      = NumberShop::LENGTH;
+        $input['count']       = $count;
+        $input['generate_by'] = $mode;
+
+        if ($mode === 'number') {
+            $patterns = $this->chosenPatterns(NumberShop::LENGTH);
+
+            if (is_string($patterns)) {
+                return $patterns;
+            }
+
+            $input['patterns'] = $patterns;
+
+            return $input;
+        }
+
         $from = $this->rangeBound((string) $this->request->getPost('range_from'), NumberShop::RANGE_FROM);
         $to   = $this->rangeBound((string) $this->request->getPost('range_to'), NumberShop::RANGE_TO);
 
@@ -214,17 +287,9 @@ class Patterns extends BaseController
             return 'The first ticket number should not be after the last ticket number.';
         }
 
-        $count = (int) $this->request->getPost('count');
-
-        if ($count < 1 || $count > 200) {
-            return 'Generate between 1 and 200 tickets.';
-        }
-
-        $input['digits']     = NumberShop::LENGTH;
         $input['pattern']    = NumberShop::RANGE_PATTERN;
         $input['range_from'] = $from;
         $input['range_to']   = $to;
-        $input['count']      = $count;
 
         return $input;
     }
@@ -263,7 +328,7 @@ class Patterns extends BaseController
         }
 
         if ($patterns === []) {
-            return 'Choose at least one set of digits, or add digits such as 021.';
+            return 'Choose at least one ticket number, or digits such as 45.';
         }
 
         if (count($patterns) > 8) {
