@@ -20,7 +20,7 @@ if ($query !== '') {
             <input type="hidden" name="return" value="<?= esc($here) ?>">
             <label class="lang-option<?= $lang === 'ti' ? ' is-on' : '' ?>">
                 <input type="radio" name="lang" value="ti" <?= $lang === 'ti' ? 'checked' : '' ?>>
-                <span class="lang-flag" aria-hidden="true"><svg viewBox="0 0 24 16" width="34" height="23"><rect width="24" height="16" fill="#3AAA35"/><rect y="5.3" width="24" height="5.4" fill="#FFD100"/><rect y="10.7" width="24" height="5.3" fill="#EF3340"/><polygon points="12,4.6 12.7,6.7 14.9,6.7 13.1,8 13.8,10.1 12,8.8 10.2,10.1 10.9,8 9.1,6.7 11.3,6.7" fill="#fff"/></svg></span>
+                <span class="lang-flag" aria-hidden="true"><?= view('partials/tigray_flag', ['flagWidth' => 34, 'flagHeight' => 23]) ?></span>
                 <strong lang="ti">ትግርኛ</strong>
                 <span class="lang-check" aria-hidden="true">✓</span>
             </label>
