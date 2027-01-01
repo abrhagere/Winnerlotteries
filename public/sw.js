@@ -1,4 +1,4 @@
-const CACHE = 'winner-lottery-v1';
+const CACHE = 'zemen-lottery-v2';
 const OFFLINE = '/offline.html';
 const PRECACHE = [
     OFFLINE,

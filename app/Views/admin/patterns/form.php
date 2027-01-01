@@ -184,6 +184,8 @@ $digits = (int) $field('digits', '5');
                         <?= esc(pay_method($number['method'])) ?>
                         <?php if ($number['status'] === 'pending') : ?>
                             · <a href="<?= site_url('admin/approvals/' . $number['id']) ?>">Review receipt</a>
+                        <?php elseif ($number['status'] === 'available') : ?>
+                            · <a href="<?= site_url('admin/register?ticket=' . $number['id']) ?>">Register</a>
                         <?php endif ?>
                     </td>
                 </tr>

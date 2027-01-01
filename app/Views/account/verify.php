@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <section class="auth-stage">
     <div class="auth-card">
-        <img class="auth-mark" src="<?= base_url('assets/images/winner-lottery-logo.png') ?>" alt="Winner Lottery" width="180" height="134">
+        <img class="auth-mark" src="<?= base_url('assets/images/zemen-logo.jpg') ?>" alt="Zemen Lottery" width="96" height="96">
         <h1>Enter the code</h1>
         <p class="auth-lead">We sent a 6-digit code to <?= esc($phone) ?>. It expires in 5 minutes.</p>
         <?php if (session('notice')) : ?>

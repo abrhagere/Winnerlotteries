@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title><?= esc($title ?? 'Winner Lottery') ?></title>
-    <meta name="description" content="<?= esc($description ?? 'Search Winner Lottery tickets, names, and cities, then buy a number.') ?>">
-    <meta name="theme-color" content="#0b2f8a">
+    <title><?= esc($title ?? 'Zemen Lottery') ?></title>
+    <meta name="description" content="<?= esc($description ?? 'Buy a Zemen Lottery ticket, check your ticket, and see results.') ?>">
+    <meta name="theme-color" content="#071a4a">
     <?= $this->include('partials/theme_boot') ?>
     <?= $this->include('partials/pwa_head') ?>
-    <link rel="icon" href="<?= base_url('assets/images/winner-lottery-mark.png') ?>" type="image/png">
+    <link rel="icon" href="<?= base_url('assets/images/zemen-logo.jpg') ?>" type="image/jpeg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;0,9..144,650;1,9..144,560&family=Noto+Sans+Ethiopic:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= filemtime(FCPATH . 'assets/css/app.css') ?>">
 </head>
-<body>
+<body class="<?= ! empty($home) ? 'is-home' : '' ?>">
     <a class="skip" href="#content">Skip to content</a>
     <?= $this->include('partials/install_banner') ?>
     <?= $this->include('partials/header') ?>

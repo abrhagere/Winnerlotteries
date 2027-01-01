@@ -1,7 +1,8 @@
 <?= $this->extend('admin/layout') ?>
 <?= $this->section('content') ?>
 <h1>Desk</h1>
-<p class="muted">Generate number tickets, approve manual receipts, and post winners by hand.</p>
+<p class="muted">Generate number tickets, register a ticket for a buyer, approve manual receipts, and post winners by hand.</p>
+<p><a class="button" href="<?= site_url('admin/register') ?>">Register a ticket</a></p>
 <div class="stats">
     <a href="<?= site_url('admin/patterns') ?>"><strong><?= (int) $shop['patterns'] ?></strong><span>Tickets</span></a>
     <a href="<?= site_url('admin/approvals') ?>"><strong><?= (int) $shop['pending'] ?></strong><span>To approve</span></a>

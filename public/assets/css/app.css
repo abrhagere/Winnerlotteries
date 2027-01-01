@@ -145,7 +145,11 @@ h1, h2, h3 {
 
 .header-bar { display: flex; align-items: center; width: 100%; justify-content: space-between; gap: 8px; }
 
-.header-tools { display: flex; align-items: center; gap: 4px; }
+.header-tools { display: flex; align-items: center; gap: 8px; justify-self: end; }
+
+.brand-name { display: none; }
+
+.nav-mobile-only { display: flex; }
 
 .account-menu { position: relative; }
 
@@ -431,6 +435,10 @@ h1, h2, h3 {
     box-shadow: 0 22px 40px rgba(0, 0, 0, 0.28);
 }
 
+.prize-slider-view {
+    height: 280px;
+}
+
 .prize-slider::after {
     content: "";
     position: absolute;
@@ -440,14 +448,26 @@ h1, h2, h3 {
     pointer-events: none;
 }
 
-.prize-slider figure {
-    display: none;
-    margin: 0;
+.prize-slider-view {
     position: relative;
-    height: 100%;
+    min-height: 280px;
+    overflow: hidden;
 }
 
-.prize-slider figure.is-active { display: block; }
+.prize-slider-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.45s ease;
+}
+
+.prize-slider figure {
+    display: block;
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
 
 .prize-slider img {
     display: block;
@@ -588,6 +608,19 @@ h1, h2, h3 {
 }
 
 .page-body .prize-photos { margin: 8px 0 28px; }
+
+.page-body .prize-slider {
+    margin: 8px 0 24px;
+    min-height: 280px;
+}
+
+.page-body .prize-slider img {
+    height: 280px;
+}
+
+.page-body .prize-slider-view {
+    min-height: 280px;
+}
 
 .page-body .playslip { max-width: 460px; margin-top: 8px; }
 
@@ -1706,9 +1739,10 @@ h1, h2, h3 {
 }
 
 .auth-mark {
-    width: min(220px, 70%);
-    height: auto;
-    object-fit: contain;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
     display: block;
     margin: 0 auto 18px;
 }
@@ -2149,4 +2183,479 @@ html[data-theme="gold"] .hero::before {
         animation: none !important;
         transition: none !important;
     }
+}
+
+/* Zemen mobile-first shell */
+.site-header {
+    display: block;
+    padding: 8px 12px 8px;
+    background: #071a4a;
+    border-bottom: 0;
+    box-shadow: none;
+}
+
+.header-bar {
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+}
+
+.site-header .nav-toggle {
+    display: inline-block;
+    margin: 0;
+    justify-self: start;
+}
+
+.site-header .nav-toggle span:not(.sr-only) { background: #fff; }
+
+.brand {
+    justify-self: center;
+}
+
+.brand-logo,
+.footer-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #071a4a;
+}
+
+.notice-bell {
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+}
+
+.notice-bell:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+.header-rest {
+    background: #071a4a;
+}
+
+.nav-links a[aria-current="page"] {
+    color: #071a4a;
+    background: #f6d98a;
+}
+
+.site-footer {
+    background: #071a4a;
+    border-top: 0;
+    text-align: center;
+}
+
+.footer-grid {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+}
+
+.footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-brand .brand-en {
+    margin: 0;
+    color: #fff;
+    font-weight: 700;
+}
+
+.footer-simple .footer-logo,
+.footer-logo { height: 64px; }
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
+}
+
+.footer-note {
+    margin: 0;
+    max-width: 28rem;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+body.is-home .site-footer { display: none; }
+
+body.is-home {
+    background: #d7e4f4;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.is-home main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+body.is-home .install-popup { display: none !important; }
+
+.zemen-home {
+    width: min(480px, 100%);
+    margin: 0 auto;
+    padding: 0 14px 18px;
+    flex: 1;
+}
+
+.zemen-hero {
+    position: relative;
+    margin: 0 -14px 16px;
+    overflow: hidden;
+    min-height: 210px;
+    background: #7eb6ea;
+}
+
+.zemen-hero-view,
+.zemen-hero figure {
+    margin: 0;
+}
+
+.zemen-hero-view {
+    position: relative;
+    height: 230px;
+    overflow: hidden;
+}
+
+.zemen-hero-track {
+    display: flex;
+    height: 100%;
+    transition: transform 0.45s ease;
+}
+
+.zemen-hero figure {
+    display: block;
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+}
+
+.zemen-hero img {
+    display: block;
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    object-position: center;
+}
+
+.zemen-hero .prize-slider-btn {
+    z-index: 3;
+    width: 36px;
+    height: 36px;
+    font-size: 1.2rem;
+}
+
+.zemen-hero .prize-dots {
+    bottom: 10px;
+    left: auto;
+    right: 12px;
+    z-index: 3;
+    justify-content: flex-end;
+}
+
+.zemen-hero .prize-dots button::after {
+    inset: -8px;
+}
+
+.zemen-hero-copy {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(7, 26, 74, 0.45);
+    pointer-events: none;
+}
+
+.zemen-am {
+    margin: 0;
+    font-family: "Noto Sans Ethiopic", sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.zemen-hero h1 {
+    margin: 2px 0 0;
+    font-family: var(--sans);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.zemen-draw {
+    position: absolute;
+    right: 10px;
+    bottom: 18px;
+    z-index: 2;
+    margin: 0;
+    max-width: 46%;
+    padding: 12px 16px 14px;
+    border-radius: 80px 18px 18px 80px;
+    background: linear-gradient(180deg, #ffe27a, #f0b429);
+    color: #0b2f8a;
+    font-weight: 800;
+    font-size: 1.05rem;
+    line-height: 1.15;
+    text-align: center;
+    box-shadow: 0 8px 18px rgba(7, 26, 74, 0.18);
+}
+
+.zemen-draw span {
+    display: block;
+    font-size: 1.2rem;
+}
+
+.zemen-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.zemen-card {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    min-height: 132px;
+    padding: 16px 10px 14px;
+    border-radius: 18px;
+    background: #fff;
+    color: #0b2f8a;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.zemen-card svg {
+    width: 52px;
+    height: 52px;
+}
+
+.zemen-card strong {
+    font-size: 0.98rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.zemen-card strong span {
+    display: block;
+    font-family: "Noto Sans Ethiopic", sans-serif;
+    font-size: 0.92rem;
+}
+
+.zemen-card:hover,
+.zemen-card:focus-visible {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+}
+
+.zemen-dock {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: auto;
+    background:
+        radial-gradient(120% 80% at 50% -40%, #f0c14a 0 42%, transparent 43%),
+        #071a4a;
+    color: #fff;
+    padding: 22px 8px max(12px, env(safe-area-inset-bottom));
+}
+
+.zemen-dock a {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    min-height: 56px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.zemen-dock a + a {
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.zemen-dock svg {
+    width: 26px;
+    height: 26px;
+}
+
+@media (max-width: 959px) {
+    .header-login { display: none; }
+    .brand-name { display: none; }
+}
+
+@media (min-width: 960px) {
+    .site-header {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 24px;
+        padding: 10px 28px;
+    }
+
+    .header-bar { display: contents; }
+
+    .site-header .nav-toggle { display: none; }
+
+    .brand {
+        display: inline-flex;
+        order: 1;
+        justify-self: start;
+        gap: 12px;
+    }
+
+    .brand-logo { width: 56px; height: 56px; }
+
+    .brand-name {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        color: #fff;
+        line-height: 1.1;
+    }
+
+    .brand-en {
+        font-family: var(--sans);
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .brand-am {
+        font-family: "Noto Sans Ethiopic", sans-serif;
+        font-size: 0.82rem;
+        color: #f6d98a;
+    }
+
+    .header-rest {
+        display: flex;
+        order: 2;
+        flex: 1;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+    }
+
+    .nav-links {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        width: 100%;
+        margin-left: 0;
+        gap: 4px;
+    }
+
+    .nav-links a {
+        min-height: 40px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .nav-mobile-only { display: none; }
+
+    .header-tools { order: 3; }
+
+    .header-login {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 16px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #f6d98a, #d4a017);
+        color: #071a4a;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .header-login:hover { filter: brightness(1.05); color: #071a4a; }
+
+    body.is-home .site-footer { display: block; }
+
+    body.is-home .zemen-dock { display: none; }
+
+    .zemen-home {
+        width: min(1120px, calc(100% - 48px));
+        padding: 24px 0 40px;
+    }
+
+    .zemen-hero {
+        margin: 0 0 28px;
+        border-radius: 24px;
+        min-height: 420px;
+    }
+
+    .zemen-hero-view { height: 420px; }
+
+    .zemen-hero img {
+        height: 420px;
+        object-position: center;
+    }
+
+    .zemen-hero .prize-slider-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .zemen-hero-copy { top: 28px; }
+
+    .zemen-am { font-size: 2.6rem; }
+
+    .zemen-hero h1 {
+        font-size: 1.45rem;
+        letter-spacing: 0.14em;
+    }
+
+    .zemen-draw {
+        right: 28px;
+        bottom: 32px;
+        max-width: none;
+        padding: 18px 28px 20px;
+        font-size: 1.45rem;
+        border-radius: 120px 24px 24px 120px;
+    }
+
+    .zemen-draw span { font-size: 1.7rem; }
+
+    .zemen-actions {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+    }
+
+    .zemen-card {
+        min-height: 168px;
+        padding: 24px 16px 20px;
+    }
+
+    .zemen-card svg { width: 60px; height: 60px; }
+
+    .zemen-card strong { font-size: 1.08rem; }
+
+    .site-footer { text-align: left; padding: 36px 0; }
+
+    .footer-grid {
+        grid-template-columns: 1.2fr 1fr 1fr;
+        justify-items: start;
+        align-items: center;
+        gap: 24px;
+    }
+
+    .footer-links { justify-content: flex-start; }
 }

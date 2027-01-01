@@ -15,12 +15,14 @@ if ($photos === []) {
 <?php if (! empty($photoSlider)) : ?>
 <div class="prize-slider" data-slider>
     <div class="prize-slider-view">
-        <?php foreach ($photos as $index => $photo) : ?>
-            <figure class="<?= $index === 0 ? 'is-active' : '' ?>">
-                <img src="<?= base_url($photo['file']) ?>" alt="<?= esc($photo['alt']) ?>" width="1200" height="900">
-                <figcaption><?= esc($photo['caption']) ?></figcaption>
-            </figure>
-        <?php endforeach ?>
+        <div class="prize-slider-track" data-slider-track>
+            <?php foreach ($photos as $index => $photo) : ?>
+                <figure class="<?= $index === 0 ? 'is-active' : '' ?>">
+                    <img src="<?= base_url($photo['file']) ?>" alt="<?= esc($photo['alt']) ?>" width="1200" height="900">
+                    <figcaption><?= esc($photo['caption']) ?></figcaption>
+                </figure>
+            <?php endforeach ?>
+        </div>
     </div>
     <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="Previous picture">‹</button>
     <button class="prize-slider-btn next" type="button" data-slider-next aria-label="Next picture">›</button>

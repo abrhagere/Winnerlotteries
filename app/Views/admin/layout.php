@@ -5,6 +5,7 @@ $errors = session('errors') ?? [];
 $nav = [
     'admin' => 'Overview',
     'admin/patterns' => 'Tickets',
+    'admin/register' => 'Register',
     'admin/approvals' => 'Approvals',
     'admin/reports' => 'Reports',
     'admin/tester' => 'Tester',

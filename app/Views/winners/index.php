@@ -2,9 +2,9 @@
 
 <?= $this->section('content') ?>
 <section class="wrap page-hero">
-    <p class="eyebrow">Winners</p>
-    <h1>Posted by the desk.</h1>
-    <p class="lede">These names are typed in after a draw. The site does not generate a winner.</p>
+    <p class="eyebrow">Zemen Lottery</p>
+    <h1>Results</h1>
+    <p class="lede">These names are typed in after a draw.</p>
 </section>
 
 <section class="wrap page-body">

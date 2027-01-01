@@ -26,7 +26,7 @@ class Numbers extends BaseController
 
         return view('numbers/index', [
             'title'       => 'Search',
-            'description' => 'Search Winner Lottery tickets the desk has generated.',
+            'description' => 'Search Zemen Lottery tickets the desk has generated.',
             'q'           => $q,
             'numbers'     => $slice['rows'],
             'winners'     => $winners,

@@ -12,7 +12,7 @@ class News extends BaseController
 
         return view('news/index', [
             'title'       => 'News',
-            'description' => 'Stories posted by the Winner Lottery desk.',
+            'description' => 'Stories posted by the Zemen Lottery desk.',
             'news'        => $slice['rows'],
             'page'        => $slice['page'],
             'pages'       => $slice['pages'],

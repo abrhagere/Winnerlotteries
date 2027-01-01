@@ -10,7 +10,7 @@ class Winners extends BaseController
 
         return view('winners/index', [
             'title'       => 'Winners',
-            'description' => 'Winners posted by the Winner Lottery desk.',
+            'description' => 'Winners posted by the Zemen Lottery desk.',
             'q'           => $q,
             'winners'     => service('winnerBoard')->search($q),
         ]);

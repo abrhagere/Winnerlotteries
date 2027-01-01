@@ -2,7 +2,10 @@
 <?= $this->section('content') ?>
 <div class="panel-head">
     <h1>Tickets</h1>
-    <a class="button" href="<?= site_url('admin/patterns/create') ?>">New tickets</a>
+    <div class="actions">
+        <a class="button" href="<?= site_url('admin/register') ?>">Register a ticket</a>
+        <a class="button" href="<?= site_url('admin/patterns/create') ?>">New tickets</a>
+    </div>
 </div>
 <p class="muted">Set the length, the digits each ticket contains, and how many to put on sale.</p>
 <table>

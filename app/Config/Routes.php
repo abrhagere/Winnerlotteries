@@ -30,6 +30,9 @@ $routes->get('winners', 'Winners::index');
 $routes->get('news', 'News::index');
 $routes->get('news/(:segment)', 'News::show/$1');
 $routes->get('how-to-play', 'Guide::index');
+$routes->get('about', 'Guide::about');
+$routes->get('contact', 'Guide::contact');
+$routes->get('awards', 'Guide::awards');
 $routes->get('favicon.ico', static fn () => redirect()->to('/favicon.svg'));
 
 $routes->get('admin/login', 'Admin\Auth::login');
@@ -45,6 +48,9 @@ $routes->group('admin', ['filter' => 'admin'], static function ($routes) {
     $routes->get('patterns/(:num)', 'Admin\Patterns::edit/$1');
     $routes->post('patterns/(:num)/update', 'Admin\Patterns::update/$1');
     $routes->post('patterns/(:num)/more', 'Admin\Patterns::more/$1');
+
+    $routes->get('register', 'Admin\Register::create');
+    $routes->post('register', 'Admin\Register::save');
 
     $routes->get('approvals', 'Admin\Approvals::index');
     $routes->get('approvals/ft-check', 'Admin\Approvals::ftCheck');

@@ -628,6 +628,104 @@ final class NumberShop
     }
 
     /**
+     * Desk sale: assign an available ticket to a buyer. A receipt is optional.
+     *
+     * @param array<string, mixed> $input
+     *
+     * @return array<string, mixed>|string
+     */
+    public function register(int $id, array $input)
+    {
+        $name   = trim(preg_replace('/\s+/', ' ', (string) ($input['buyer_name'] ?? '')) ?? '');
+        $phone  = Customers::canonical((string) ($input['buyer_phone'] ?? ''));
+        $ftRaw  = trim((string) ($input['ft'] ?? ''));
+        $ft     = $ftRaw === '' ? '' : self::normalizeFt($ftRaw);
+        $sender = self::normalizeSender((string) ($input['sender_name'] ?? ''));
+        $paidOn = self::normalizePaidOn((string) ($input['paid_on'] ?? ''));
+        $paidRaw = trim((string) ($input['paid_on'] ?? ''));
+
+        if ($name === '' || mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+            return 'Enter the buyer name.';
+        }
+
+        if ($phone === null) {
+            return 'Enter an Ethiopian mobile number.';
+        }
+
+        if ($ftRaw !== '' && $ft === '') {
+            return 'That FT is not valid.';
+        }
+
+        if ($paidRaw !== '' && $paidOn === '') {
+            return 'Enter a valid transaction date, or leave it empty.';
+        }
+
+        $result = null;
+
+        $this->change('numbers', function (array &$rows) use ($id, $input, $name, $phone, $ft, $sender, $paidOn, &$result): bool {
+            if ($ft !== '') {
+                foreach ($rows as $existing) {
+                    if ((int) $existing['id'] === $id) {
+                        continue;
+                    }
+
+                    if ($this->ticketFt($existing) === $ft) {
+                        $result = 'FT exists already. It was used for ' . ticket_no((string) $existing['number']) . '.';
+
+                        return false;
+                    }
+                }
+            }
+
+            foreach ($rows as &$row) {
+                if ((int) $row['id'] !== $id) {
+                    continue;
+                }
+
+                $pattern = $this->pattern((int) $row['pattern_id']);
+
+                if ($pattern === null || ! $this->onSale($pattern)) {
+                    $result = 'That number is no longer on sale.';
+
+                    return false;
+                }
+
+                if ($row['status'] !== 'available') {
+                    $result = 'That number has already been taken.';
+
+                    return false;
+                }
+
+                $receipt = (string) ($input['receipt'] ?? '');
+
+                $row['status']       = 'ready';
+                $row['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
+                $row['buyer_name']   = $name;
+                $row['buyer_phone']  = $phone;
+                $row['method']       = 'manual';
+                $row['reference']    = $ft !== '' ? $ft : null;
+                $row['receipt']      = $receipt !== '' ? $receipt : null;
+                $row['receipt_mime'] = $receipt !== '' ? ($input['receipt_mime'] ?? null) : null;
+                $row['ft']           = $ft !== '' ? $ft : null;
+                $row['sender_name']  = $sender !== '' ? $sender : null;
+                $row['paid_on']      = $paidOn !== '' ? $paidOn : null;
+                $row['bought_at']    = date('Y-m-d H:i');
+                $row['approved_at']  = date('Y-m-d H:i');
+                $result              = $this->present($row, $pattern);
+
+                return true;
+            }
+            unset($row);
+
+            $result = 'That number is not on sale.';
+
+            return false;
+        });
+
+        return $result ?? 'That number is not on sale.';
+    }
+
+    /**
      * Tickets this customer booked, including older ones matched by phone.
      *
      * @return list<array<string, mixed>>

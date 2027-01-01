@@ -2,9 +2,9 @@
 
 <?= $this->section('content') ?>
 <section class="wrap page-hero">
-    <p class="eyebrow">Tickets</p>
-    <h1>Search a ticket.</h1>
-    <p class="lede">These are the tickets the desk generated. Search a number to open one.</p>
+    <p class="eyebrow">Zemen Lottery</p>
+    <h1>Buy Ticket</h1>
+    <p class="lede">Search a ticket number, then open it to book.</p>
 </section>
 
 <section class="wrap page-body">

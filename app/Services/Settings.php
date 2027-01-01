@@ -207,7 +207,7 @@ final class Settings
     public function updatePrize(int $id, int $place, int $amount, string $description, string $file): bool|string
     {
         $description = trim($description);
-        $checked = $this->prizeFields($place, $amount, $description, $file === '' ? 'assets/images/prize-apartment.jpg' : $file);
+        $checked = $this->prizeFields($place, $amount, $description, $file === '' ? 'assets/images/prize-home.jpg' : $file);
 
         if (is_string($checked)) {
             return $checked;
@@ -493,14 +493,14 @@ final class Settings
                 ['id' => 3, 'name' => 'Premium', 'amount' => 100],
             ],
             'prizes' => [
-                ['id' => 1, 'place' => 1, 'amount' => 250000, 'description' => 'Apartment', 'file' => 'assets/images/prize-apartment.jpg'],
-                ['id' => 2, 'place' => 2, 'amount' => 80000, 'description' => 'House', 'file' => 'assets/images/prize-house.jpg'],
-                ['id' => 3, 'place' => 3, 'amount' => 15000, 'description' => 'Car', 'file' => 'assets/images/prize-car.jpg'],
+                ['id' => 1, 'place' => 1, 'amount' => 250000, 'description' => 'Home', 'file' => 'assets/images/prize-home.jpg'],
+                ['id' => 2, 'place' => 2, 'amount' => 80000, 'description' => 'Car', 'file' => 'assets/images/prize-car.jpg'],
+                ['id' => 3, 'place' => 3, 'amount' => 15000, 'description' => 'Motor', 'file' => 'assets/images/prize-motor.jpg'],
             ],
             'images' => [
-                ['id' => 1, 'file' => 'assets/images/prize-apartment.jpg', 'caption' => 'Apartment', 'alt' => 'A modern apartment building in warm evening light'],
-                ['id' => 2, 'file' => 'assets/images/prize-house.jpg', 'caption' => 'House', 'alt' => 'A stone house behind a garden wall'],
-                ['id' => 3, 'file' => 'assets/images/prize-car.jpg', 'caption' => 'Car', 'alt' => 'A dark green sedan on a tree-lined street'],
+                ['id' => 1, 'file' => 'assets/images/prize-home.jpg', 'caption' => 'Home', 'alt' => 'A modern winner home under a bright blue sky'],
+                ['id' => 2, 'file' => 'assets/images/prize-car.jpg', 'caption' => 'Car', 'alt' => 'A white SUV in front of a modern house'],
+                ['id' => 3, 'file' => 'assets/images/prize-motor.jpg', 'caption' => 'Motor', 'alt' => 'A white motor scooter on a sunny driveway'],
             ],
             'telebirr' => '0911000001',
             'cbe'      => '1000123456789',

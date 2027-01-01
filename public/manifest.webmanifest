@@ -1,8 +1,8 @@
 {
     "id": "/",
-    "name": "Winner Lottery",
-    "short_name": "Winner",
-    "description": "Search Winner Lottery tickets, names, and cities, then buy a number.",
+    "name": "Zemen Lottery",
+    "short_name": "Zemen",
+    "description": "Buy a Zemen Lottery ticket, check your ticket, and see results.",
     "lang": "en",
     "dir": "ltr",
     "start_url": "/",
