@@ -8,12 +8,12 @@
             </div>
         </div>
         <nav class="footer-links" aria-label="Footer">
-            <a href="<?= site_url('numbers') ?>">Buy Ticket</a>
-            <a href="<?= site_url('awards') ?>">Awards</a>
-            <a href="<?= site_url('winners') ?>">Results</a>
-            <a href="<?= site_url('about') ?>">About Us</a>
-            <a href="<?= site_url('contact') ?>">Contact Us</a>
+            <a href="<?= site_url('numbers') ?>"><?= esc(t('buy_ticket')) ?></a>
+            <a href="<?= site_url('awards') ?>"><?= esc(t('awards')) ?></a>
+            <a href="<?= site_url('winners') ?>"><?= esc(t('results')) ?></a>
+            <a href="<?= site_url('about') ?>"><?= esc(t('about')) ?></a>
+            <a href="<?= site_url('contact') ?>"><?= esc(t('contact')) ?></a>
         </nav>
-        <p class="footer-note">Search a ticket, pay, and check results after the desk posts the draw.</p>
+        <p class="footer-note"><?= esc(t('footer_note')) ?></p>
     </div>
 </footer>

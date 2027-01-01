@@ -428,9 +428,28 @@ final class Settings
     }
 
     /**
-     * @return array{telebirr: string, cbe: string, boa: string}
+     * @return array{telebirr: string, cbe: string, boa: string, awash: string, telegram: string, whatsapp: string, imo: string}
      */
     public function pay(): array
+    {
+        $data = $this->read();
+        $telebirr = (string) ($data['telebirr'] ?? '');
+
+        return [
+            'telebirr' => $telebirr,
+            'cbe'      => (string) ($data['cbe'] ?? ''),
+            'boa'      => (string) ($data['boa'] ?? ''),
+            'awash'    => (string) ($data['awash'] ?? ''),
+            'telegram' => (string) (($data['telegram'] ?? '') !== '' ? $data['telegram'] : $telebirr),
+            'whatsapp' => (string) (($data['whatsapp'] ?? '') !== '' ? $data['whatsapp'] : $telebirr),
+            'imo'      => (string) (($data['imo'] ?? '') !== '' ? $data['imo'] : $telebirr),
+        ];
+    }
+
+    /**
+     * @return array{telebirr: string, cbe: string, boa: string, awash: string, telegram: string, whatsapp: string, imo: string}
+     */
+    public function payForm(): array
     {
         $data = $this->read();
 
@@ -438,14 +457,22 @@ final class Settings
             'telebirr' => (string) ($data['telebirr'] ?? ''),
             'cbe'      => (string) ($data['cbe'] ?? ''),
             'boa'      => (string) ($data['boa'] ?? ''),
+            'awash'    => (string) ($data['awash'] ?? ''),
+            'telegram' => (string) ($data['telegram'] ?? ''),
+            'whatsapp' => (string) ($data['whatsapp'] ?? ''),
+            'imo'      => (string) ($data['imo'] ?? ''),
         ];
     }
 
-    public function savePay(string $telebirr, string $cbe, string $boa): bool|string
+    public function savePay(string $telebirr, string $cbe, string $boa, string $telegram = '', string $whatsapp = '', string $imo = '', string $awash = ''): bool|string
     {
         $telebirr = preg_replace('/\D/', '', $telebirr) ?? '';
         $cbe      = preg_replace('/\D/', '', $cbe) ?? '';
         $boa      = preg_replace('/\D/', '', $boa) ?? '';
+        $awash    = preg_replace('/\D/', '', $awash) ?? '';
+        $telegram = preg_replace('/\D/', '', $telegram) ?? '';
+        $whatsapp = preg_replace('/\D/', '', $whatsapp) ?? '';
+        $imo      = preg_replace('/\D/', '', $imo) ?? '';
 
         if ($telebirr !== '' && (strlen($telebirr) < 9 || strlen($telebirr) > 13)) {
             return 'The Telebirr number should be 9 to 13 digits, or left empty.';
@@ -459,10 +486,24 @@ final class Settings
             return 'The Bank of Abyssinia account should be 5 to 16 digits, or left empty.';
         }
 
-        $this->change(function (array &$data) use ($telebirr, $cbe, $boa): bool {
+        if ($awash !== '' && (strlen($awash) < 5 || strlen($awash) > 16)) {
+            return 'The Awash Bank account should be 5 to 16 digits, or left empty.';
+        }
+
+        foreach (['Telegram' => $telegram, 'WhatsApp' => $whatsapp, 'imo' => $imo] as $label => $number) {
+            if ($number !== '' && (strlen($number) < 9 || strlen($number) > 13)) {
+                return 'The ' . $label . ' number should be 9 to 13 digits, or left empty.';
+            }
+        }
+
+        $this->change(function (array &$data) use ($telebirr, $cbe, $boa, $awash, $telegram, $whatsapp, $imo): bool {
             $data['telebirr'] = $telebirr;
             $data['cbe']      = $cbe;
             $data['boa']      = $boa;
+            $data['awash']    = $awash;
+            $data['telegram'] = $telegram;
+            $data['whatsapp'] = $whatsapp;
+            $data['imo']      = $imo;
 
             return true;
         });
@@ -504,7 +545,11 @@ final class Settings
             ],
             'telebirr' => '0911000001',
             'cbe'      => '1000123456789',
-            'boa'      => '',
+            'boa'      => '0135678901',
+            'awash'    => '0131246810',
+            'telegram' => '',
+            'whatsapp' => '',
+            'imo'      => '',
         ];
     }
 
@@ -564,6 +609,10 @@ final class Settings
             'telebirr' => (string) ($data['telebirr'] ?? $base['telebirr']),
             'cbe'      => (string) ($data['cbe'] ?? $base['cbe']),
             'boa'      => (string) ($data['boa'] ?? $base['boa']),
+            'awash'    => (string) ($data['awash'] ?? $base['awash']),
+            'telegram' => (string) ($data['telegram'] ?? $base['telegram']),
+            'whatsapp' => (string) ($data['whatsapp'] ?? $base['whatsapp']),
+            'imo'      => (string) ($data['imo'] ?? $base['imo']),
         ];
     }
 

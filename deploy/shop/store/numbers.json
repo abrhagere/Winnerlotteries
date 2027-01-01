@@ -2,7 +2,7 @@
     {
         "id": 29,
         "pattern_id": 4,
-        "number": "0445",
+        "number": "00445",
         "status": "available",
         "buyer_name": null,
         "buyer_phone": null,
@@ -16,7 +16,7 @@
     {
         "id": 30,
         "pattern_id": 4,
-        "number": "4459",
+        "number": "04459",
         "status": "available",
         "buyer_name": null,
         "buyer_phone": null,
@@ -30,7 +30,7 @@
     {
         "id": 31,
         "pattern_id": 4,
-        "number": "5445",
+        "number": "05445",
         "status": "available",
         "buyer_name": null,
         "buyer_phone": null,
@@ -44,7 +44,7 @@
     {
         "id": 32,
         "pattern_id": 4,
-        "number": "9445",
+        "number": "09445",
         "status": "pending",
         "buyer_name": "abrha gebreamlak",
         "buyer_phone": "251949751094",

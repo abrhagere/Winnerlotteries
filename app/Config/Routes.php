@@ -6,11 +6,16 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->get('/', 'Home::index');
+$routes->post('language', 'Language::save');
 $routes->get('numbers', 'Numbers::index');
 $routes->post('numbers/continue', 'Numbers::pick');
 $routes->post('numbers/selection', 'Numbers::saveSelection');
+$routes->get('numbers/details', 'Numbers::details');
+$routes->post('numbers/details', 'Numbers::saveDetails');
 $routes->get('numbers/checkout', 'Numbers::checkout');
-$routes->post('numbers/checkout', 'Numbers::purchaseSelected');
+$routes->post('numbers/checkout', 'Numbers::choosePay');
+$routes->get('numbers/pay', 'Numbers::pay');
+$routes->post('numbers/pay', 'Numbers::purchaseSelected');
 $routes->get('numbers/pattern/(:num)', 'Numbers::pattern/$1');
 $routes->get('numbers/(:num)/ticket', 'Numbers::ticket/$1');
 $routes->post('numbers/(:num)/buy', 'Numbers::purchase/$1');

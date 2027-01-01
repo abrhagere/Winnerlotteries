@@ -37,9 +37,9 @@ foreach ([1, $pages, $page - 1, $page, $page + 1] as $number) {
 ksort($shown);
 $shown = array_values($shown);
 ?>
-<nav class="pager" aria-label="Pages">
+<nav class="pager" aria-label="<?= esc(t('pages')) ?>">
     <?php if ($page > 1) : ?>
-        <a class="pager-step" href="<?= esc($href($page - 1)) ?>">Previous</a>
+        <a class="pager-step" href="<?= esc($href($page - 1)) ?>"><?= esc(t('previous')) ?></a>
     <?php endif ?>
     <?php $previous = 0; ?>
     <?php foreach ($shown as $number) : ?>
@@ -54,6 +54,6 @@ $shown = array_values($shown);
         <?php $previous = $number; ?>
     <?php endforeach ?>
     <?php if ($page < $pages) : ?>
-        <a class="pager-step" href="<?= esc($href($page + 1)) ?>">Next</a>
+        <a class="pager-step" href="<?= esc($href($page + 1)) ?>"><?= esc(t('next')) ?></a>
     <?php endif ?>
 </nav>

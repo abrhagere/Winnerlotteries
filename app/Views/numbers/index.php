@@ -12,10 +12,11 @@ foreach ($numbers as $ticket) {
 ?>
 <section class="select-shell" data-ticket-picker data-save-url="<?= site_url('numbers/selection') ?>">
     <header class="select-top">
-        <a class="select-back" href="<?= site_url('/') ?>" aria-label="Back to home">
+        <a class="select-back" href="<?= site_url('/') ?>" aria-label="<?= esc(t('back_home')) ?>">
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5 8 12l7 7"/></svg>
         </a>
-        <h1>Select Tickets</h1>
+        <h1><?= esc(t('select_tickets')) ?></h1>
+        <?= $this->include('partials/lang_button') ?>
     </header>
     <div class="select-wave" aria-hidden="true"></div>
 
@@ -30,21 +31,21 @@ foreach ($numbers as $ticket) {
                 </svg>
             </span>
             <div>
-                <h2>Choose Your Lucky Numbers</h2>
+                <h2><?= esc(t('choose_lucky')) ?></h2>
                 <span class="select-underline" aria-hidden="true"></span>
             </div>
         </div>
 
-        <p class="select-help">Ticket numbers are 5 digits, from 00000 to 99999. Search with 2 digits, then tap a number to add it.</p>
+        <p class="select-help"><?= esc(t('ticket_help')) ?></p>
 
         <form class="select-search" method="get" action="<?= site_url('numbers') ?>" role="search">
-            <label class="sr-only" for="number-q">Search a ticket</label>
-            <input id="number-q" type="search" name="q" maxlength="2" inputmode="numeric" pattern="[0-9]{2}" value="<?= esc($q ?? '') ?>" placeholder="Search 2 digits" autocomplete="off">
-            <button type="submit">Search</button>
+            <label class="sr-only" for="number-q"><?= esc(t('search_ticket')) ?></label>
+            <input id="number-q" type="search" name="q" maxlength="2" inputmode="numeric" pattern="[0-9]{2}" value="<?= esc($q ?? '') ?>" placeholder="<?= esc(t('search_2')) ?>" autocomplete="off">
+            <button type="submit"><?= esc(t('search')) ?></button>
         </form>
 
-        <?php if (session('notice')) : ?>
-            <p class="select-note"><?= esc((string) session('notice')) ?></p>
+        <?php if (! empty($notice) && $numbers !== []) : ?>
+            <p class="select-note"><?= esc((string) $notice) ?></p>
         <?php endif ?>
 
         <form method="post" action="<?= site_url('numbers/continue') ?>" data-ticket-form>
@@ -58,7 +59,15 @@ foreach ($numbers as $ticket) {
             </div>
 
             <?php if ($numbers === []) : ?>
-                <p class="select-empty"><?= $q === '' ? 'No tickets are on sale yet.' : 'Nothing matches ' . esc($q) . '.' ?></p>
+                <p class="select-empty"><?php
+                    if ($q === '') {
+                        echo esc(t('no_tickets'));
+                    } elseif (strlen((string) $q) !== 2) {
+                        echo esc(t('search_two'));
+                    } else {
+                        echo esc(t('nothing_matches', ['q' => (string) $q]));
+                    }
+                ?></p>
             <?php else : ?>
                 <div class="lucky-grid">
                     <?php foreach ($numbers as $ticket) : ?>
@@ -73,12 +82,12 @@ foreach ($numbers as $ticket) {
             <?php endif ?>
 
             <div class="chosen-tickets" data-chosen-list <?= $chosen === [] ? 'hidden' : '' ?>>
-                <p>Your tickets</p>
+                <p><?= esc(t('your_tickets')) ?></p>
                 <ul data-chosen-items>
                     <?php foreach ($chosen as $ticket) : ?>
                         <li>
                             <span><?= esc((string) $ticket['number']) ?></span>
-                            <button type="button" data-remove-ticket="<?= (int) $ticket['id'] ?>" aria-label="Remove <?= esc((string) $ticket['number']) ?>">×</button>
+                            <button type="button" data-remove-ticket="<?= (int) $ticket['id'] ?>" aria-label="<?= esc(t('remove_ticket', ['number' => (string) $ticket['number']])) ?>">×</button>
                         </li>
                     <?php endforeach ?>
                 </ul>
@@ -87,13 +96,13 @@ foreach ($numbers as $ticket) {
             <div class="select-summary">
                 <span class="select-info" aria-hidden="true">i</span>
                 <p>
-                    <span>Selected: <b data-selected-count><?= count($chosen) ?></b> <span data-selected-noun><?= count($chosen) === 1 ? 'Ticket' : 'Tickets' ?></span></span>
-                    <span>Total: <b data-selected-total><?= esc(number_format(array_sum(array_map(static fn (array $ticket): int => (int) $ticket['price'], $chosen)), 0, '.', ',') . ' ETB') ?></b></span>
+                    <span><?= esc(t('selected')) ?> <b data-selected-count><?= count($chosen) ?></b> <span data-selected-noun><?= esc(count($chosen) === 1 ? t('ticket') : t('tickets')) ?></span></span>
+                    <span><?= esc(t('total')) ?> <b data-selected-total><?= esc(number_format(array_sum(array_map(static fn (array $ticket): int => (int) $ticket['price'], $chosen)), 0, '.', ',') . ' ETB') ?></b></span>
                 </p>
             </div>
 
             <button class="select-continue" type="submit" data-continue <?= $chosen === [] ? 'disabled' : '' ?>>
-                Continue
+                <?= esc(t('continue')) ?>
                 <span aria-hidden="true">›</span>
             </button>
         </form>

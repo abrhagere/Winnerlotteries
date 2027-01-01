@@ -51,8 +51,13 @@ abstract class BaseController extends Controller
         // Do Not Edit This Line
         parent::initController($request, $response, $logger);
 
-        // Preload any models, libraries, etc, here.
+        $lang = (string) (session('site_lang') ?: $request->getCookie('site_lang') ?: 'en');
 
-        // E.g.: $this->session = service('session');
+        if (! in_array($lang, ['en', 'am', 'ti'], true)) {
+            $lang = 'en';
+        }
+
+        $request->setLocale($lang);
+        service('language')->setLocale($lang);
     }
 }

@@ -12,7 +12,7 @@ class Guide extends BaseController
     public function about(): string
     {
         return view('pages/about', [
-            'title'       => 'About Us',
+            'title'       => t('about'),
             'description' => 'How Zemen Lottery tickets work, from search to payment.',
         ]);
     }
@@ -20,7 +20,7 @@ class Guide extends BaseController
     public function contact(): string
     {
         return view('pages/contact', [
-            'title'       => 'Contact Us',
+            'title'       => t('contact'),
             'description' => 'Pay a Zemen Lottery ticket and reach the desk.',
             'pay'         => service('settings')->pay(),
         ]);
@@ -32,7 +32,7 @@ class Guide extends BaseController
         $photos = $prizes === [] ? service('settings')->images() : [];
 
         return view('pages/awards', [
-            'title'       => 'Awards',
+            'title'       => t('awards'),
             'description' => 'Prizes for the current Zemen Lottery draw.',
             'prizes'      => $prizes,
             'photos'      => $photos,

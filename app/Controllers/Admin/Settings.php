@@ -23,7 +23,7 @@ class Settings extends BaseController
             'prices' => $settings->prices(),
             'prizes' => $settings->prizes(),
             'images' => $settings->images(),
-            'pay'    => $settings->pay(),
+            'pay'    => $settings->payForm(),
         ]);
     }
 
@@ -209,7 +209,11 @@ class Settings extends BaseController
         $saved = service('settings')->savePay(
             (string) $this->request->getPost('telebirr'),
             (string) $this->request->getPost('cbe'),
-            (string) $this->request->getPost('boa')
+            (string) $this->request->getPost('boa'),
+            (string) $this->request->getPost('telegram'),
+            (string) $this->request->getPost('whatsapp'),
+            (string) $this->request->getPost('imo'),
+            (string) $this->request->getPost('awash')
         );
 
         if ($saved !== true) {

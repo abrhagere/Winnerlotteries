@@ -24,7 +24,7 @@ class Patterns extends BaseController
     public function create(): string
     {
         return view('admin/patterns/form', [
-            'title'   => 'New tickets',
+            'title'   => 'Generate tickets',
             'pattern' => null,
             'presets' => NumberShop::PRESETS,
             'prices'  => service('settings')->prices(),
@@ -41,43 +41,34 @@ class Patterns extends BaseController
             return redirect()->back()->withInput()->with('errors', [$input]);
         }
 
-        $created  = [];
-        $problems = [];
+        $shop     = service('numberShop');
+        $existing = $shop->openRange();
 
-        foreach ($input['patterns'] as $pattern) {
-            $one            = $input;
-            $one['pattern'] = $pattern;
-            $result         = service('numberShop')->createPattern($one);
+        if ($existing !== null) {
+            $saved = $shop->updatePattern((int) $existing['id'], $input + ['status' => 'open']);
 
-            if (is_string($result)) {
-                $problems[] = $pattern . ': ' . $result;
-                continue;
+            if ($saved !== true) {
+                return redirect()->back()->withInput()->with('errors', [is_string($saved) ? $saved : 'Those tickets could not be saved.']);
             }
 
-            $created[] = $result;
+            $added = $shop->addNumbers((int) $existing['id'], (int) $input['count']);
+
+            if (is_string($added)) {
+                return redirect()->back()->withInput()->with('errors', [$added]);
+            }
+
+            return redirect()->to(site_url('admin/patterns/' . $existing['id']))
+                ->with('ok', $this->addedMessage((int) $added['added'], (int) $input['count'], $this->rangeLabel($input)));
         }
 
-        if ($created === []) {
-            return redirect()->back()->withInput()->with('errors', $problems === [] ? ['The tickets could not be saved.'] : $problems);
+        $created = $shop->createPattern($input);
+
+        if (is_string($created)) {
+            return redirect()->back()->withInput()->with('errors', [$created]);
         }
 
-        $messages = [];
-
-        foreach ($created as $row) {
-            $messages[] = $this->addedMessage((int) $row['added'], (int) $input['count'], (string) $row['pattern']);
-        }
-
-        $redirect = count($created) === 1
-            ? redirect()->to(site_url('admin/patterns/' . $created[0]['id']))
-            : redirect()->to(site_url('admin/patterns'));
-
-        $redirect = $redirect->with('ok', implode(' ', $messages));
-
-        if ($problems !== []) {
-            $redirect = $redirect->with('errors', $problems);
-        }
-
-        return $redirect;
+        return redirect()->to(site_url('admin/patterns/' . $created['id']))
+            ->with('ok', $this->addedMessage((int) $created['added'], (int) $input['count'], $this->rangeLabel($input)));
     }
 
     public function edit(int $id): string|ResponseInterface
@@ -92,7 +83,7 @@ class Patterns extends BaseController
         $pattern['numbers'] = $slice['rows'];
 
         return view('admin/patterns/form', [
-            'title'   => 'Tickets ' . $pattern['pattern'],
+            'title'   => 'Tickets ' . ((($pattern['pattern'] ?? '') === '*') ? '00000 to 99999' : (string) $pattern['pattern']),
             'pattern' => $pattern,
             'presets' => NumberShop::PRESETS,
             'prices'  => service('settings')->prices(),
@@ -134,8 +125,8 @@ class Patterns extends BaseController
 
         $count = (int) $this->request->getPost('count');
 
-        if ($count < 1 || $count > 40) {
-            return redirect()->back()->with('errors', ['Generate between 1 and 40 tickets.']);
+        if ($count < 1 || $count > 200) {
+            return redirect()->back()->with('errors', ['Generate between 1 and 200 tickets.']);
         }
 
         $added = service('numberShop')->addNumbers($id, $count);
@@ -176,8 +167,9 @@ class Patterns extends BaseController
             return 'Set a sale deadline that is still ahead.';
         }
 
-        $telebirr = $this->digits((string) $this->request->getPost('telebirr'), 9, 13);
-        $cbe      = $this->digits((string) $this->request->getPost('cbe'), 5, 16);
+        $pay      = service('settings')->pay();
+        $telebirr = $this->digits((string) ($this->request->getPost('telebirr') ?: ($pay['telebirr'] ?? '')), 9, 13);
+        $cbe      = $this->digits((string) ($this->request->getPost('cbe') ?: ($pay['cbe'] ?? '')), 5, 16);
 
         if ($telebirr === null) {
             return 'The Telebirr number should be 9 to 13 digits, or left empty.';
@@ -211,23 +203,28 @@ class Patterns extends BaseController
             return $input;
         }
 
-        $digits = NumberShop::LENGTH;
+        $from = $this->rangeBound((string) $this->request->getPost('range_from'), NumberShop::RANGE_FROM);
+        $to   = $this->rangeBound((string) $this->request->getPost('range_to'), NumberShop::RANGE_TO);
 
-        $patterns = $this->chosenPatterns($digits);
+        if ($from === null || $to === null) {
+            return 'Use ticket numbers from 00000 to 99999.';
+        }
 
-        if (is_string($patterns)) {
-            return $patterns;
+        if ($from > $to) {
+            return 'The first ticket number should not be after the last ticket number.';
         }
 
         $count = (int) $this->request->getPost('count');
 
-        if ($count < 1 || $count > 40) {
-            return 'Generate between 1 and 40 tickets.';
+        if ($count < 1 || $count > 200) {
+            return 'Generate between 1 and 200 tickets.';
         }
 
-        $input['digits']   = $digits;
-        $input['patterns'] = $patterns;
-        $input['count']    = $count;
+        $input['digits']     = NumberShop::LENGTH;
+        $input['pattern']    = NumberShop::RANGE_PATTERN;
+        $input['range_from'] = $from;
+        $input['range_to']   = $to;
+        $input['count']      = $count;
 
         return $input;
     }
@@ -315,14 +312,45 @@ class Patterns extends BaseController
         return $digits;
     }
 
+    private function rangeBound(string $value, int $fallback): ?int
+    {
+        $digits = preg_replace('/\D/', '', $value) ?? '';
+
+        if ($digits === '') {
+            return $fallback;
+        }
+
+        if (strlen($digits) > NumberShop::LENGTH) {
+            return null;
+        }
+
+        $number = (int) $digits;
+
+        if ($number < NumberShop::RANGE_FROM || $number > NumberShop::RANGE_TO) {
+            return null;
+        }
+
+        return $number;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function rangeLabel(array $input): string
+    {
+        return NumberShop::formatNumber((string) ((int) ($input['range_from'] ?? NumberShop::RANGE_FROM)))
+            . ' to '
+            . NumberShop::formatNumber((string) ((int) ($input['range_to'] ?? NumberShop::RANGE_TO)));
+    }
+
     private function addedMessage(int $added, int $asked, string $pattern): string
     {
         $message = $added === 1
-            ? '1 ticket is on sale for ' . $pattern . '.'
-            : $added . ' tickets are on sale for ' . $pattern . '.';
+            ? '1 ticket is on sale from ' . $pattern . '.'
+            : $added . ' tickets are on sale from ' . $pattern . '.';
 
         if ($added < $asked) {
-            $message .= ' No further new tickets fit these digits right now.';
+            $message .= ' No further new tickets fit this range right now.';
         }
 
         return $message;

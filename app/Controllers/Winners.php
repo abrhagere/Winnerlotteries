@@ -9,7 +9,7 @@ class Winners extends BaseController
         $q = mb_substr(trim((string) $this->request->getGet('q')), 0, 80);
 
         return view('winners/index', [
-            'title'       => 'Winners',
+            'title'       => t('results'),
             'description' => 'Winners posted by the Zemen Lottery desk.',
             'q'           => $q,
             'winners'     => service('winnerBoard')->search($q),

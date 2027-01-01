@@ -14,6 +14,35 @@
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
 
+if (! function_exists('current_lang')) {
+    function current_lang(): string
+    {
+        $lang = service('language')->getLocale();
+
+        return in_array($lang, ['en', 'am', 'ti'], true) ? $lang : 'en';
+    }
+}
+
+if (! function_exists('t')) {
+    /**
+     * @param array<string, string|int> $replace
+     */
+    function t(string $key, array $replace = []): string
+    {
+        $text = lang('Site.' . $key);
+
+        if ($text === 'Site.' . $key) {
+            $text = lang('Site.' . $key, [], 'en');
+        }
+
+        foreach ($replace as $name => $value) {
+            $text = str_replace('{' . $name . '}', (string) $value, $text);
+        }
+
+        return $text;
+    }
+}
+
 if (! function_exists('etb')) {
     function etb(int $amount): string
     {
@@ -27,6 +56,23 @@ if (! function_exists('draw_when')) {
         $dt = new DateTimeImmutable($datetime);
 
         return $withTime ? $dt->format('j M Y · H:i') : $dt->format('j M Y');
+    }
+}
+
+if (! function_exists('pay_display')) {
+    function pay_display(?string $number): string
+    {
+        $digits = preg_replace('/\D/', '', (string) $number) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (strlen($digits) > 4) {
+            return substr($digits, 0, 4) . ' ' . substr($digits, 4);
+        }
+
+        return $digits;
     }
 }
 
@@ -116,9 +162,11 @@ if (! function_exists('pay_method')) {
     function pay_method(?string $method): string
     {
         return match ($method) {
-            'telebirr' => 'Telebirr',
-            'cbe'      => 'CBE',
-            'manual'   => 'Manual',
+            'telebirr' => t('telebirr'),
+            'cbe'      => t('cbe'),
+            'boa'      => t('boa'),
+            'awash'    => t('awash'),
+            'manual'   => t('manual'),
             default    => '',
         };
     }

@@ -10,7 +10,7 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
         <div class="zemen-hero-view">
             <div class="zemen-hero-track" data-slider-track>
                 <?php foreach ($slides as $index => $slide) : ?>
-                    <figure class="<?= $index === 0 ? 'is-active' : '' ?>" data-draw-place="<?= esc(($slide['place_label'] ?? '') !== '' ? $slide['place_label'] . ' Draw' : 'Draw') ?>" data-draw-prize="<?= esc('Winner ' . (string) ($slide['description'] ?? '')) ?>">
+                    <figure class="<?= $index === 0 ? 'is-active' : '' ?>" data-draw-place="<?= esc(($slide['place_label'] ?? '') !== '' ? $slide['place_label'] . ' ' . t('draw') : t('draw')) ?>" data-draw-prize="<?= esc(t('winner') . ' ' . (string) ($slide['description'] ?? '')) ?>">
                         <img src="<?= base_url((string) $slide['file']) ?>" alt="<?= esc((string) ($slide['alt'] ?? $slide['description'] ?? 'Prize')) ?>" width="1280" height="720">
                     </figure>
                 <?php endforeach ?>
@@ -20,13 +20,13 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
             <p class="zemen-am" lang="am">ዘመን ሎተሪ</p>
             <h1>ZEMEN LOTTERY</h1>
         </div>
-        <p class="zemen-draw"><span data-draw-place><?= esc(($first['place_label'] ?? '1st') . ' Draw') ?></span> <span data-draw-prize>Winner <?= esc((string) ($first['description'] ?? 'Home')) ?></span></p>
+        <p class="zemen-draw"><span data-draw-place><?= esc(($first['place_label'] ?? '1st') . ' ' . t('draw')) ?></span> <span data-draw-prize><?= esc(t('winner') . ' ' . (string) ($first['description'] ?? 'Home')) ?></span></p>
         <?php if (count($slides) > 1) : ?>
-            <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="Previous prize">‹</button>
-            <button class="prize-slider-btn next" type="button" data-slider-next aria-label="Next prize">›</button>
+            <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="<?= esc(t('previous_prize')) ?>">‹</button>
+            <button class="prize-slider-btn next" type="button" data-slider-next aria-label="<?= esc(t('next_prize')) ?>">›</button>
             <div class="prize-dots">
                 <?php foreach ($slides as $index => $slide) : ?>
-                    <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="Show <?= esc((string) ($slide['description'] ?? 'prize')) ?>"></button>
+                    <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="<?= esc(t('show_prize', ['name' => (string) ($slide['description'] ?? t('prize'))])) ?>"></button>
                 <?php endforeach ?>
             </div>
         <?php endif ?>
@@ -41,7 +41,7 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
                 <circle cx="46" cy="32" r="3" fill="#dbeafe"/>
                 <path d="M28 28h8M28 36h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
             </svg>
-            <strong>Buy Ticket</strong>
+            <strong><?= esc(t('home_buy')) ?></strong>
         </a>
         <a class="zemen-card" href="<?= site_url('account/tickets') ?>">
             <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -51,7 +51,7 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
                 <circle cx="52" cy="42" r="12" fill="#16a34a"/>
                 <path d="M46.5 42.2 50 45.6 57.4 37.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <strong>Check My Ticket</strong>
+            <strong><?= esc(t('home_check')) ?></strong>
         </a>
         <a class="zemen-card" href="<?= site_url('awards') ?>">
             <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -60,7 +60,7 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
                 <rect x="29" y="22" width="6" height="30" fill="#dc2626"/>
                 <path d="M32 22c-6-10-16-8-16-2 0 4 6 6 16 2 10 4 16 2 16-2 0-6-10-8-16 2Z" fill="#ef4444"/>
             </svg>
-            <strong><span lang="am">ሽልማት</span> Awards</strong>
+            <strong><?= esc(t('home_awards')) ?></strong>
         </a>
         <a class="zemen-card" href="<?= site_url('winners') ?>">
             <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -70,7 +70,7 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
                 <path d="M14 30 30 20 50 12" fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
                 <circle cx="50" cy="12" r="3.5" fill="#93c5fd"/>
             </svg>
-            <strong>Results</strong>
+            <strong><?= esc(t('home_results')) ?></strong>
         </a>
     </nav>
 </section>
@@ -78,11 +78,11 @@ $first  = $slides[0] ?? ['place_label' => '1st', 'description' => 'Home'];
 <nav class="zemen-dock" aria-label="About and contact">
     <a href="<?= site_url('about') ?>">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.5v6M12 7.4h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        About Us
+        <?= esc(t('about')) ?>
     </a>
     <a href="<?= site_url('contact') ?>">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.2 3.8c.4-.4 1-.5 1.5-.2l2.2 1.4c.5.3.7.9.5 1.4l-.8 2.1c-.2.4 0 .9.3 1.2l3.4 3.4c.3.3.8.5 1.2.3l2.1-.8c.5-.2 1.1 0 1.4.5l1.4 2.2c.3.5.2 1.1-.2 1.5l-1.4 1.4c-.5.5-1.2.7-1.9.5-2.5-.6-5.2-2.4-7.6-4.8S4.3 9.6 3.7 7.1c-.2-.7 0-1.4.5-1.9L7.2 3.8Z"/></svg>
-        Contact Us
+        <?= esc(t('contact')) ?>
     </a>
 </nav>
 <?= $this->endSection() ?>

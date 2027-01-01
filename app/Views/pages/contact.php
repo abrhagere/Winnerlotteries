@@ -3,13 +3,13 @@
 <?= $this->section('content') ?>
 <section class="wrap page-hero">
     <p class="eyebrow">Zemen Lottery</p>
-    <h1>Contact Us</h1>
-    <p class="lede">Pay the ticket price to one of these accounts, then attach the receipt when you book.</p>
+    <h1><?= esc(t('contact')) ?></h1>
+    <p class="lede"><?= esc(t('contact_lede')) ?></p>
 </section>
 
 <section class="wrap page-body">
     <?= $this->include('partials/pay_accounts') ?>
-    <p class="hint">The desk confirms a ticket after the receipt is approved. Keep your phone signed in to follow the booking.</p>
-    <p><a class="btn btn-ink" href="<?= site_url('numbers') ?>">Buy Ticket</a></p>
+    <p class="hint"><?= esc(t('contact_hint')) ?></p>
+    <p><a class="btn btn-ink" href="<?= site_url('numbers') ?>"><?= esc(t('buy_ticket')) ?></a></p>
 </section>
 <?= $this->endSection() ?>

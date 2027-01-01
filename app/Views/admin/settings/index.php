@@ -113,7 +113,7 @@ $tabs = [
     <?php else : ?>
     <section aria-label="Payment">
         <div class="pad">
-            <p class="hint">These accounts appear on the homepage. Customers pay to one of them and attach the receipt.</p>
+            <p class="hint">Customers pay to a bank account, then send the receipt in the app or by Telegram, WhatsApp, or imo.</p>
             <form class="setting-pay" method="post" action="<?= site_url('admin/settings/pay') ?>">
                 <?= csrf_field() ?>
                 <label for="telebirr">Telebirr number
@@ -122,8 +122,20 @@ $tabs = [
                 <label for="cbe">CBE account
                     <input id="cbe" name="cbe" inputmode="numeric" maxlength="16" value="<?= esc($pay['cbe']) ?>" placeholder="1000123456789">
                 </label>
-                <label for="boa">BoA account
+                <label for="boa">Abyssinia Bank account
                     <input id="boa" name="boa" inputmode="numeric" maxlength="16" value="<?= esc($pay['boa'] ?? '') ?>" placeholder="Bank of Abyssinia">
+                </label>
+                <label for="awash">Awash Bank account
+                    <input id="awash" name="awash" inputmode="numeric" maxlength="16" value="<?= esc($pay['awash'] ?? '') ?>" placeholder="Awash Bank">
+                </label>
+                <label for="telegram">Telegram number
+                    <input id="telegram" name="telegram" inputmode="numeric" maxlength="16" value="<?= esc($pay['telegram'] ?? '') ?>" placeholder="0988888888">
+                </label>
+                <label for="whatsapp">WhatsApp number
+                    <input id="whatsapp" name="whatsapp" inputmode="numeric" maxlength="16" value="<?= esc($pay['whatsapp'] ?? '') ?>" placeholder="0988888888">
+                </label>
+                <label for="imo">imo number
+                    <input id="imo" name="imo" inputmode="numeric" maxlength="16" value="<?= esc($pay['imo'] ?? '') ?>" placeholder="0988888888">
                 </label>
                 <button type="submit">Save numbers</button>
             </form>

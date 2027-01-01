@@ -282,7 +282,7 @@ class Account extends BaseController
         }
 
         return view('account/tickets', [
-            'title'       => 'My tickets',
+            'title'       => t('check_ticket'),
             'description' => 'Tickets booked with your phone number.',
             'customer'    => $customer,
             'phone'       => $phone !== '' ? Customers::local($phone) : '',
@@ -296,7 +296,7 @@ class Account extends BaseController
         $phone = Customers::canonical((string) $this->request->getPost('phone'));
 
         if ($phone === null) {
-            return redirect()->back()->withInput()->with('errors', ['Enter an Ethiopian mobile number, such as 0911000000.']);
+            return redirect()->back()->withInput()->with('errors', [t('enter_phone')]);
         }
 
         $customer = service('customers')->findByPhone($phone);

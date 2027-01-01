@@ -3,21 +3,21 @@
 <?= $this->section('content') ?>
 <section class="wrap page-hero">
     <p class="eyebrow">Zemen Lottery</p>
-    <h1>Results</h1>
-    <p class="lede">These names are typed in after a draw.</p>
+    <h1><?= esc(t('results')) ?></h1>
+    <p class="lede"><?= esc(t('results_lede')) ?></p>
 </section>
 
 <section class="wrap page-body">
     <form class="filters filters-short" method="get" action="<?= site_url('winners') ?>" role="search">
         <div class="field">
-            <label for="q">Search winners</label>
-            <input id="q" type="search" name="q" maxlength="80" value="<?= esc($q) ?>" placeholder="Name, city, or number">
+            <label for="q"><?= esc(t('search_winners')) ?></label>
+            <input id="q" type="search" name="q" maxlength="80" value="<?= esc($q) ?>" placeholder="<?= esc(t('winner_placeholder')) ?>">
         </div>
-        <button class="btn btn-ink" type="submit">Search</button>
+        <button class="btn btn-ink" type="submit"><?= esc(t('search')) ?></button>
     </form>
 
     <?php if ($winners === []) : ?>
-        <p class="empty">No posted winner matches that search.</p>
+        <p class="empty"><?= esc(t('no_winner')) ?></p>
     <?php else : ?>
         <div class="winner-list">
             <?php foreach ($winners as $winner) : ?>

@@ -24,53 +24,28 @@ $digits = 5;
     <form class="stack" method="post" action="<?= site_url('admin/patterns/save') ?>">
         <?= csrf_field() ?>
         <header class="form-head">
-            <h1>New tickets</h1>
-            <p>Ticket numbers are 5 digits, from 00000 to 99999. Choose the digits each ticket contains, then how many to put on sale.</p>
+            <h1>Generate tickets</h1>
+            <p>Ticket numbers run from 00000 to 99999. Click Generate to put random tickets from this range on sale.</p>
         </header>
-        <?php
-        $postedPatterns = old('patterns');
-        $selected = [];
-
-        if (is_array($postedPatterns)) {
-            foreach ($postedPatterns as $item) {
-                $item = preg_replace('/\D/', '', (string) $item) ?? '';
-
-                if ($item !== '') {
-                    $selected[$item] = $item;
-                }
-            }
-        }
-
-        if ($selected === [] && isset($presets) && in_array('021', $presets, true)) {
-            $selected['021'] = '021';
-        }
-
-        $options = array_values(array_unique(array_merge($presets, array_values($selected))));
-        ?>
-        <div class="pattern-field">
-            <label for="pattern-search">Digits in each ticket</label>
-            <div class="pattern-control" id="pattern-control">
-                <div class="pattern-picks" id="pattern-picks"></div>
-                <input id="pattern-search" type="search" inputmode="numeric" maxlength="5" placeholder="Search or type digits" autocomplete="off" aria-autocomplete="list" aria-controls="pattern-menu" aria-expanded="false">
-                <ul class="pattern-menu" id="pattern-menu" role="listbox" hidden></ul>
-            </div>
-            <div id="pattern-values"></div>
-            <p class="hint">Search the list, or type digits and press Enter to add them.</p>
-            <script type="application/json" id="pattern-data"><?= json_encode(['options' => $options, 'selected' => array_values($selected)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
-        </div>
-
-        <input type="hidden" name="digits" value="5">
-        <p class="hint">Each ticket number is 5 digits, from 00000 to 99999.</p>
-
+        <label for="range_from">From
+            <input id="range_from" name="range_from" inputmode="numeric" maxlength="5" required value="<?= esc($field('range_from', '00000')) ?>">
+        </label>
+        <label for="range_to">To
+            <input id="range_to" name="range_to" inputmode="numeric" maxlength="5" required value="<?= esc($field('range_to', '99999')) ?>">
+        </label>
         <label for="count">Tickets to generate
-            <input id="count" name="count" type="number" min="1" max="40" required value="<?= esc($field('count', '12')) ?>">
+            <input id="count" name="count" type="number" min="1" max="200" required value="<?= esc($field('count', '24')) ?>">
         </label>
 <?php else : ?>
     <form class="stack" method="post" action="<?= site_url('admin/patterns/' . $pattern['id'] . '/update') ?>">
         <?= csrf_field() ?>
         <header class="form-head">
-            <h1>Tickets <?= esc($pattern['pattern']) ?></h1>
-            <p><?= (int) $pattern['digits'] ?>-digit tickets containing <?= esc($pattern['pattern']) ?></p>
+            <h1>Tickets <?= esc(($pattern['pattern'] ?? '') === '*' ? '00000 to 99999' : (string) $pattern['pattern']) ?></h1>
+            <p><?php if (($pattern['pattern'] ?? '') === '*') : ?>
+                Random <?= (int) $pattern['digits'] ?>-digit tickets from <?= esc(str_pad((string) ((int) ($pattern['range_from'] ?? 0)), 5, '0', STR_PAD_LEFT)) ?> to <?= esc(str_pad((string) ((int) ($pattern['range_to'] ?? 99999)), 5, '0', STR_PAD_LEFT)) ?>
+            <?php else : ?>
+                <?= (int) $pattern['digits'] ?>-digit tickets containing <?= esc($pattern['pattern']) ?>
+            <?php endif ?></p>
         </header>
         <label for="status">Sale
             <select id="status" name="status">
@@ -129,6 +104,7 @@ $digits = 5;
             <input id="deadline" name="deadline" type="datetime-local" required value="<?= esc($deadline) ?>">
         </label>
 
+        <?php if ($pattern !== null) : ?>
         <label for="telebirr">Telebirr number
             <input id="telebirr" name="telebirr" inputmode="numeric" maxlength="16" value="<?= esc($field('telebirr', $pay['telebirr'])) ?>" placeholder="<?= esc($pay['telebirr']) ?>">
         </label>
@@ -136,9 +112,10 @@ $digits = 5;
         <label for="cbe">CBE account
             <input id="cbe" name="cbe" inputmode="numeric" maxlength="16" value="<?= esc($field('cbe', $pay['cbe'])) ?>" placeholder="<?= esc($pay['cbe']) ?>">
         </label>
+        <?php endif ?>
 
         <div class="form-actions">
-            <button type="submit"><?= $pattern === null ? 'Generate tickets' : 'Save tickets' ?></button>
+            <button type="submit"><?= $pattern === null ? 'Generate' : 'Save tickets' ?></button>
         </div>
     </form>
 
@@ -149,7 +126,7 @@ $digits = 5;
             <h1>More tickets</h1>
         </header>
         <label for="more-count">How many
-            <input id="more-count" name="count" type="number" min="1" max="40" value="8" required>
+            <input id="more-count" name="count" type="number" min="1" max="200" value="24" required>
         </label>
         <div class="form-actions">
             <button type="submit">Add tickets</button>

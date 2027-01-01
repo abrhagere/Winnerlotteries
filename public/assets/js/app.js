@@ -1,4 +1,64 @@
 (function () {
+    var node = document.getElementById('site-i18n');
+    window.siteI18n = {};
+
+    if (node) {
+        try {
+            window.siteI18n = JSON.parse(node.textContent || '{}') || {};
+        } catch (error) {
+            window.siteI18n = {};
+        }
+    }
+})();
+
+(function () {
+    var modal = document.querySelector('[data-lang-modal]');
+
+    if (!modal) {
+        return;
+    }
+
+    function open() {
+        modal.hidden = false;
+        document.body.classList.add('lang-lock');
+    }
+
+    function close() {
+        modal.hidden = true;
+        document.body.classList.remove('lang-lock');
+    }
+
+    document.querySelectorAll('[data-lang-open]').forEach(function (button) {
+        button.addEventListener('click', open);
+    });
+
+    modal.querySelectorAll('[data-lang-close]').forEach(function (button) {
+        button.addEventListener('click', close);
+    });
+
+    modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+            close();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !modal.hidden) {
+            close();
+        }
+    });
+
+    modal.querySelectorAll('input[name="lang"]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            modal.querySelectorAll('.lang-option').forEach(function (row) {
+                var radio = row.querySelector('input');
+                row.classList.toggle('is-on', Boolean(radio && radio.checked));
+            });
+        });
+    });
+})();
+
+(function () {
     const toggle = document.querySelector('[data-nav-toggle]');
     const nav = document.querySelector('[data-nav]');
 
@@ -189,7 +249,7 @@
         }
 
         if (nounEl) {
-            nounEl.textContent = chosen.length === 1 ? 'Ticket' : 'Tickets';
+            nounEl.textContent = chosen.length === 1 ? (window.siteI18n.ticket || 'Ticket') : (window.siteI18n.tickets || 'Tickets');
         }
 
         if (totalEl) {
@@ -206,7 +266,8 @@
 
         if (items) {
             items.innerHTML = chosen.map(function (ticket) {
-                return '<li><span>' + ticket.number + '</span><button type="button" data-remove-ticket="' + ticket.id + '" aria-label="Remove ' + ticket.number + '">×</button></li>';
+                var removeLabel = (window.siteI18n.removeTicket || 'Remove {number}').replace('{number}', ticket.number);
+                return '<li><span>' + ticket.number + '</span><button type="button" data-remove-ticket="' + ticket.id + '" aria-label="' + removeLabel + '">×</button></li>';
             }).join('');
         }
     }
@@ -241,6 +302,31 @@
                 }
             }).catch(function () {});
         }, 120);
+    }
+
+    function saveNow(chosen) {
+        if (!saveUrl || !window.fetch) {
+            return;
+        }
+
+        var body = new FormData();
+
+        if (token) {
+            body.append(token.name, token.value);
+        }
+
+        chosen.forEach(function (ticket) {
+            body.append('tickets[]', ticket.id);
+        });
+
+        window.clearTimeout(saveTimer);
+        fetch(saveUrl, {
+            method: 'POST',
+            body: body,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            keepalive: true
+        }).catch(function () {});
     }
 
     function refresh(persist) {
@@ -280,6 +366,12 @@
         refresh(true);
     });
 
+    picker.querySelectorAll('.pager a').forEach(function (link) {
+        link.addEventListener('click', function () {
+            saveNow(cart());
+        });
+    });
+
     refresh(false);
 })();
 
@@ -296,20 +388,139 @@
 })();
 
 (function () {
-    document.querySelectorAll('[data-copy]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            var value = button.getAttribute('data-copy') || '';
+    document.querySelectorAll('.pay-method input[type="radio"]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            document.querySelectorAll('.pay-method').forEach(function (row) {
+                row.classList.toggle('is-on', row.contains(input) && input.checked);
+            });
+        });
+    });
+})();
 
-            if (value === '' || !navigator.clipboard) {
+(function () {
+    var root = document.querySelector('[data-pay-submit]');
+    var input = document.getElementById('receipt');
+    var card = root ? root.querySelector('.pay-upload') : null;
+    var name = root ? root.querySelector('[data-upload-name]') : null;
+
+    if (!input || !card || !name) {
+        return;
+    }
+
+    input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        card.classList.toggle('is-ready', Boolean(file));
+        name.textContent = file ? file.name : (window.siteI18n.selectImage || 'Select an image from your phone');
+    });
+})();
+
+function fallbackCopy(value, done) {
+    var area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    try {
+        document.execCommand('copy');
+        done();
+    } catch (error) {}
+    area.remove();
+}
+
+(function () {
+    document.querySelectorAll('[data-copy]').forEach(function (button) {
+        button.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            var value = button.getAttribute('data-copy') || '';
+            var row = button.closest('.pay-method');
+            var radio = row ? row.querySelector('input[type="radio"]') : null;
+
+            if (value === '') {
                 return;
             }
 
-            navigator.clipboard.writeText(value).then(function () {
+            if (radio && !radio.disabled) {
+                radio.checked = true;
+                radio.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            var done = function () {
                 button.classList.add('is-copied');
                 window.setTimeout(function () {
                     button.classList.remove('is-copied');
                 }, 1600);
-            });
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                var settled = false;
+                var finish = function () {
+                    if (settled) {
+                        return;
+                    }
+                    settled = true;
+                    done();
+                };
+                var timer = window.setTimeout(function () {
+                    fallbackCopy(value, finish);
+                }, 300);
+                navigator.clipboard.writeText(value).then(function () {
+                    window.clearTimeout(timer);
+                    finish();
+                }).catch(function () {
+                    window.clearTimeout(timer);
+                    fallbackCopy(value, finish);
+                });
+                return;
+            }
+
+            fallbackCopy(value, done);
         });
     });
+})();
+
+(function () {
+    var root = document.querySelector('[data-holder-details]');
+
+    if (!root) {
+        return;
+    }
+
+    var one = root.querySelector('[data-holder-one]');
+    var each = root.querySelector('[data-holder-each]');
+    var oneInput = document.getElementById('one_name');
+
+    function sync() {
+        var mode = (root.querySelector('input[name="holder_mode"]:checked') || {}).value || 'one';
+        var eachMode = mode === 'each';
+
+        root.querySelectorAll('.holder-mode').forEach(function (row) {
+            var input = row.querySelector('input');
+            row.classList.toggle('is-on', Boolean(input && input.checked));
+        });
+
+        if (one) {
+            one.hidden = eachMode;
+        }
+
+        if (each) {
+            each.hidden = !eachMode;
+        }
+
+        if (oneInput) {
+            oneInput.required = !eachMode;
+        }
+
+        root.querySelectorAll('[name^="holder_name"]').forEach(function (input) {
+            input.required = eachMode;
+        });
+    }
+
+    root.querySelectorAll('input[name="holder_mode"]').forEach(function (input) {
+        input.addEventListener('change', sync);
+    });
+
+    sync();
 })();

@@ -5,11 +5,11 @@
     <p class="eyebrow"><?= esc(pay_method((string) $number['method'])) ?></p>
     <h1 class="ticket-figure"><?= esc(ticket_no($number['number'])) ?></h1>
     <?php if (! empty($won)) : ?>
-        <p class="lede">This ticket won.</p>
+        <p class="lede"><?= esc(t('ticket_won')) ?></p>
     <?php elseif ($number['status'] === 'ready') : ?>
-        <p class="lede">This ticket is ready.</p>
+        <p class="lede"><?= esc(t('ticket_ready')) ?></p>
     <?php else : ?>
-        <p class="lede">This ticket is held for you. It becomes ready when the desk approves the receipt.</p>
+        <p class="lede"><?= esc(t('ticket_held')) ?></p>
     <?php endif ?>
 </section>
 
@@ -17,37 +17,37 @@
     <article class="detail-card detail-wide">
         <dl class="fact-list">
             <div>
-                <dt>Pattern</dt>
-                <dd><?= esc($number['pattern']) ?> · <?= (int) $number['digits'] ?> digits</dd>
+                <dt><?= esc(t('pattern')) ?></dt>
+                <dd><?= esc($number['pattern']) ?> · <?= (int) $number['digits'] ?> <?= esc(t('digits')) ?></dd>
             </div>
             <div>
-                <dt>Prize</dt>
+                <dt><?= esc(t('prize')) ?></dt>
                 <dd><?= esc(etb((int) $number['prize'])) ?></dd>
             </div>
             <div>
-                <dt>Deadline</dt>
+                <dt><?= esc(t('deadline')) ?></dt>
                 <dd><?= esc(draw_when((string) $number['deadline'], true)) ?></dd>
             </div>
             <div>
-                <dt>Paid</dt>
+                <dt><?= esc(t('paid')) ?></dt>
                 <dd><?= esc(etb((int) $number['price'])) ?> · <?= esc(pay_method((string) $number['method'])) ?></dd>
             </div>
             <div>
-                <dt>Buyer</dt>
+                <dt><?= esc(t('name')) ?></dt>
                 <dd><?= esc((string) $number['buyer_name']) ?> · <?= esc((string) $number['buyer_phone']) ?></dd>
             </div>
             <?php if (! empty($number['reference'])) : ?>
                 <div>
-                    <dt>Reference</dt>
+                    <dt><?= esc(t('reference')) ?></dt>
                     <dd><?= esc((string) $number['reference']) ?></dd>
                 </div>
             <?php endif ?>
             <div>
-                <dt>Status</dt>
-                <dd><?= $number['status'] === 'ready' ? 'Ready' : 'Waiting for approval' ?></dd>
+                <dt><?= esc(t('status')) ?></dt>
+                <dd><?= $number['status'] === 'ready' ? esc(t('ready')) : esc(t('waiting')) ?></dd>
             </div>
         </dl>
-        <p><a href="<?= site_url('numbers') ?>">Search another ticket</a></p>
+        <p><a href="<?= site_url('numbers') ?>"><?= esc(t('search_another')) ?></a></p>
     </article>
 </section>
 <?= $this->endSection() ?>

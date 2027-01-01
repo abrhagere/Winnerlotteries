@@ -24,11 +24,11 @@ if ($photos === []) {
             <?php endforeach ?>
         </div>
     </div>
-    <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="Previous picture">‹</button>
-    <button class="prize-slider-btn next" type="button" data-slider-next aria-label="Next picture">›</button>
+    <button class="prize-slider-btn prev" type="button" data-slider-prev aria-label="<?= esc(t('previous_picture')) ?>">‹</button>
+    <button class="prize-slider-btn next" type="button" data-slider-next aria-label="<?= esc(t('next_picture')) ?>">›</button>
     <div class="prize-dots">
         <?php foreach ($photos as $index => $photo) : ?>
-            <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="Show <?= esc($photo['caption']) ?>"></button>
+            <button type="button" class="<?= $index === 0 ? 'is-active' : '' ?>" data-slider-dot="<?= $index ?>" aria-label="<?= esc(t('show_prize', ['name' => (string) $photo['caption']])) ?>"></button>
         <?php endforeach ?>
     </div>
 </div>

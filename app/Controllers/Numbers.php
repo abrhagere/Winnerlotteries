@@ -11,36 +11,38 @@ class Numbers extends BaseController
 {
     public function index(): string
     {
-        $rawQ  = trim((string) $this->request->getGet('q'));
-        $q     = preg_replace('/\D/', '', $rawQ) ?? '';
-        $page  = (int) $this->request->getGet('page');
-        $addId = (int) $this->request->getGet('add');
+        $rawQ   = trim((string) $this->request->getGet('q'));
+        $q      = preg_replace('/\D/', '', $rawQ) ?? '';
+        $page   = (int) $this->request->getGet('page');
+        $addId  = (int) $this->request->getGet('add');
+        $notice = (string) (session('notice') ?? '');
 
         if ($addId > 0) {
             $this->rememberSelection($addId);
         }
 
-        if ($q === '') {
-            $matched = service('numberShop')->onSaleTickets();
+        if ($q === '' && $rawQ === '') {
+            $matched = $this->randomSaleTickets($page);
             $winners = [];
         } elseif (! preg_match('/\A\d{2}\z/', $q) || $rawQ !== $q) {
             $matched = [];
             $winners = [];
-            session()->setFlashdata('notice', 'Search with 2 digits.');
-            $q = mb_substr($q, 0, 2);
+            $notice  = t('search_two');
+            $q       = mb_substr($q, 0, 2);
         } else {
             $matched = service('numberShop')->search($q, null)['numbers'];
             $winners = service('winnerBoard')->search($q);
         }
 
-        $slice    = page_slice($matched, $page, 24);
+        $slice    = page_slice($matched, $page, 12);
         $selected = $this->availableTickets(session('selected_tickets') ?? []);
 
         return view('numbers/index', [
-            'title'         => 'Select Tickets',
-            'description'   => 'Choose Zemen Lottery tickets, then continue to pay.',
+            'title'         => t('select_tickets'),
+            'description'   => t('ticket_help'),
             'selectTickets' => true,
             'q'             => $q,
+            'notice'        => $notice,
             'numbers'       => $slice['rows'],
             'winners'       => $winners,
             'page'          => $slice['page'],
@@ -61,12 +63,12 @@ class Numbers extends BaseController
         $picked = $this->availableTickets($ids);
 
         if ($picked === []) {
-            return redirect()->to(site_url('numbers'))->with('notice', 'Choose at least one ticket.');
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
         }
 
         session()->set('selected_tickets', array_map(static fn (array $ticket): int => (int) $ticket['id'], $picked));
 
-        return redirect()->to(site_url('numbers/checkout'));
+        return redirect()->to(site_url('numbers/details'));
     }
 
     public function saveSelection(): ResponseInterface
@@ -91,12 +93,111 @@ class Numbers extends BaseController
         ]);
     }
 
+    public function details(): string|ResponseInterface
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
+        }
+
+        $booking = $this->booking();
+
+        return view('numbers/details', [
+            'title'         => t('your_details'),
+            'description'   => 'Enter a phone number and the name for each ticket.',
+            'holderDetails' => true,
+            'tickets'       => $tickets,
+            'booking'       => $booking,
+            'errors'        => session('number_errors') ?? [],
+            'bookerName'    => (string) (old('booker_name') ?: ($booking['booker_name'] ?? session('customer_name') ?? '')),
+            'bookerPhone'   => (string) (old('booker_phone') ?: Customers::local((string) ($booking['phone'] ?? session('customer_phone') ?? ''))),
+            'holderMode'    => (string) (old('holder_mode') ?: ($booking['mode'] ?? 'one')),
+            'oneName'       => (string) (old('one_name') ?: ($booking['one_name'] ?? '')),
+        ]);
+    }
+
+    public function saveDetails(): ResponseInterface
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
+        }
+
+        $bookerName = trim(preg_replace('/\s+/', ' ', (string) $this->request->getPost('booker_name')) ?? '');
+        $phone      = Customers::canonical((string) $this->request->getPost('booker_phone'));
+        $mode       = (string) $this->request->getPost('holder_mode');
+        $mode       = count($tickets) === 1 ? 'one' : $mode;
+
+        if (mb_strlen($bookerName) < 2 || mb_strlen($bookerName) > 80) {
+            return redirect()->back()->withInput()->with('number_errors', [t('enter_name')]);
+        }
+
+        if ($phone === null) {
+            return redirect()->back()->withInput()->with('number_errors', [t('enter_phone')]);
+        }
+
+        if (! in_array($mode, ['one', 'each'], true)) {
+            return redirect()->back()->withInput()->with('number_errors', [t('choose_holder')]);
+        }
+
+        $names = [];
+
+        if ($mode === 'one') {
+            $oneName = trim(preg_replace('/\s+/', ' ', (string) $this->request->getPost('one_name')) ?? '');
+
+            if ($oneName === '') {
+                $oneName = $bookerName;
+            }
+
+            if (mb_strlen($oneName) < 2 || mb_strlen($oneName) > 80) {
+                return redirect()->back()->withInput()->with('number_errors', [t('enter_ticket_name')]);
+            }
+
+            foreach ($tickets as $ticket) {
+                $names[(int) $ticket['id']] = $oneName;
+            }
+        } else {
+            $posted = (array) $this->request->getPost('holder_name');
+
+            foreach ($tickets as $ticket) {
+                $id   = (int) $ticket['id'];
+                $name = trim(preg_replace('/\s+/', ' ', (string) ($posted[$id] ?? '')) ?? '');
+
+                if (mb_strlen($name) < 2 || mb_strlen($name) > 80) {
+                    return redirect()->back()->withInput()->with('number_errors', [t('enter_name_for', ['number' => (string) $ticket['number']])]);
+                }
+
+                $names[$id] = $name;
+            }
+
+            $oneName = '';
+        }
+
+        session()->set('ticket_booking', [
+            'booker_name' => $bookerName,
+            'phone'       => $phone,
+            'mode'        => $mode,
+            'one_name'    => $mode === 'one' ? ($oneName ?? $bookerName) : '',
+            'names'       => $names,
+        ]);
+        session()->set('customer_name', $bookerName);
+        session()->set('customer_phone', $phone);
+
+        return redirect()->to(site_url('numbers/checkout'));
+    }
+
     public function checkout(): string|ResponseInterface
     {
         $tickets = $this->availableTickets(session('selected_tickets') ?? []);
 
         if ($tickets === []) {
-            return redirect()->to(site_url('numbers'))->with('notice', 'Choose at least one ticket.');
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
+        }
+
+        if (! $this->holdersReady($tickets)) {
+            return redirect()->to(site_url('numbers/details'));
         }
 
         $total = 0;
@@ -106,14 +207,77 @@ class Numbers extends BaseController
         }
 
         return view('numbers/checkout', [
-            'title'         => 'Pay for tickets',
-            'description'   => 'Pay for the selected Zemen Lottery tickets and attach the receipt.',
+            'title'         => t('payment_method'),
+            'description'   => t('choose_pay'),
+            'paymentMethod' => true,
             'tickets'       => $tickets,
             'total'         => $total,
             'pay'           => service('settings')->pay(),
+            'method'        => (string) (session('pay_method') ?? ''),
             'errors'        => session('number_errors') ?? [],
-            'customerName'  => (string) (old('buyer_name') ?: session('customer_name')),
-            'customerPhone' => (string) (old('buyer_phone') ?: Customers::local((string) session('customer_phone'))),
+        ]);
+    }
+
+    public function choosePay(): ResponseInterface
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
+        }
+
+        if (! $this->holdersReady($tickets)) {
+            return redirect()->to(site_url('numbers/details'));
+        }
+
+        $method = (string) $this->request->getPost('method');
+        $pay    = service('settings')->pay();
+
+        if (! in_array($method, ['cbe', 'telebirr', 'boa', 'awash'], true) || (string) ($pay[$method] ?? '') === '') {
+            return redirect()->to(site_url('numbers/checkout'))->with('number_errors', [t('choose_method')]);
+        }
+
+        session()->set('pay_method', $method);
+
+        return redirect()->to(site_url('numbers/pay'));
+    }
+
+    public function pay(): string|ResponseInterface
+    {
+        $tickets = $this->availableTickets(session('selected_tickets') ?? []);
+
+        if ($tickets === []) {
+            return redirect()->to(site_url('numbers'))->with('notice', t('choose_ticket'));
+        }
+
+        if (! $this->holdersReady($tickets)) {
+            return redirect()->to(site_url('numbers/details'));
+        }
+
+        $method = (string) (session('pay_method') ?? '');
+        $pay    = service('settings')->pay();
+
+        if (! in_array($method, ['cbe', 'telebirr', 'boa', 'awash'], true) || (string) ($pay[$method] ?? '') === '') {
+            return redirect()->to(site_url('numbers/checkout'));
+        }
+
+        $total = 0;
+
+        foreach ($tickets as $ticket) {
+            $total += (int) $ticket['price'];
+        }
+
+        return view('numbers/pay', [
+            'title'         => t('submit_payment'),
+            'description'   => t('upload_or_send'),
+            'submitPayment' => true,
+            'tickets'       => $tickets,
+            'total'         => $total,
+            'pay'           => $pay,
+            'method'        => $method,
+            'errors'        => session('number_errors') ?? [],
+            'booking'       => $this->booking(),
+            'customerPhone' => Customers::local((string) ($this->booking()['phone'] ?? '')),
         ]);
     }
 
@@ -132,11 +296,18 @@ class Numbers extends BaseController
             return redirect()->back()->withInput()->with('number_errors', [$stored]);
         }
 
-        $customer = $this->buyerFromForm();
+        if (! $this->holdersReady($tickets)) {
+            return redirect()->to(site_url('numbers/details'));
+        }
+
+        $customer = $this->buyerFromBooking();
 
         if (is_string($customer)) {
-            return redirect()->back()->withInput()->with('number_errors', [$customer]);
+            return redirect()->to(site_url('numbers/details'))->with('number_errors', [$customer]);
         }
+
+        $booking = $this->booking();
+        $names   = is_array($booking['names'] ?? null) ? $booking['names'] : [];
 
         $receipts = $this->copyReceipt($stored, count($tickets));
 
@@ -149,8 +320,8 @@ class Numbers extends BaseController
         if (count($tickets) === 1) {
             $bought = service('numberShop')->purchase($ids[0], [
                 'customer_id'  => (int) $customer['id'],
-                'buyer_name'   => (string) session('customer_name'),
-                'buyer_phone'  => (string) session('customer_phone'),
+                'buyer_name'   => (string) ($names[$ids[0]] ?? $booking['booker_name']),
+                'buyer_phone'  => (string) $booking['phone'],
                 'method'       => 'manual',
                 'reference'    => null,
                 'receipt'      => $receipts[0]['name'],
@@ -159,8 +330,9 @@ class Numbers extends BaseController
         } else {
             $bought = service('numberShop')->purchaseMany($ids, [
                 'customer_id'  => (int) $customer['id'],
-                'buyer_name'   => (string) session('customer_name'),
-                'buyer_phone'  => (string) session('customer_phone'),
+                'buyer_name'   => (string) $booking['booker_name'],
+                'buyer_phone'  => (string) $booking['phone'],
+                'holders'      => $names,
                 'receipts'     => $receipts,
                 'receipt_mime' => $stored['mime'],
             ]);
@@ -183,8 +355,32 @@ class Numbers extends BaseController
         }
 
         session()->remove('selected_tickets');
+        session()->remove('pay_method');
+        session()->remove('ticket_booking');
 
         return redirect()->to(site_url('account/tickets'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function booking(): array
+    {
+        $booking = session('ticket_booking');
+
+        if (! is_array($booking)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ((array) ($booking['names'] ?? []) as $id => $name) {
+            $names[(int) $id] = (string) $name;
+        }
+
+        $booking['names'] = $names;
+
+        return $booking;
     }
 
     /**
@@ -210,7 +406,62 @@ class Numbers extends BaseController
         $customer = service('customers')->find($id);
 
         if ($customer === null) {
-            return 'Those buyer details could not be saved. Try again.';
+            return t('buyer_save');
+        }
+
+        session()->set('customer_id', (int) $customer['id']);
+        session()->set('customer_name', $name);
+        session()->set('customer_phone', $phone);
+
+        return $customer;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $tickets
+     */
+    private function holdersReady(array $tickets): bool
+    {
+        $booking = $this->booking();
+        $names   = is_array($booking['names'] ?? null) ? $booking['names'] : [];
+        $phone   = Customers::canonical((string) ($booking['phone'] ?? ''));
+        $booker  = trim((string) ($booking['booker_name'] ?? ''));
+
+        if ($phone === null || mb_strlen($booker) < 2) {
+            return false;
+        }
+
+        foreach ($tickets as $ticket) {
+            $name = trim((string) ($names[(int) $ticket['id']] ?? $names[(string) $ticket['id']] ?? ''));
+
+            if (mb_strlen($name) < 2) {
+                return false;
+            }
+        }
+
+        return $tickets !== [];
+    }
+
+    /**
+     * @return array<string, mixed>|string
+     */
+    private function buyerFromBooking(): array|string
+    {
+        $booking = $this->booking();
+        $name    = trim((string) ($booking['booker_name'] ?? ''));
+        $phone   = Customers::canonical((string) ($booking['phone'] ?? ''));
+
+        if (mb_strlen($name) < 2 || $phone === null) {
+            return t('enter_name_phone');
+        }
+
+        $existing = service('customers')->findByPhone($phone);
+        $id       = $existing === null
+            ? service('customers')->create($name, $phone)
+            : (int) $existing['id'];
+        $customer = service('customers')->find($id);
+
+        if ($customer === null) {
+            return t('buyer_save');
         }
 
         session()->set('customer_id', (int) $customer['id']);
@@ -320,6 +571,26 @@ class Numbers extends BaseController
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    private function randomSaleTickets(int $page): array
+    {
+        $rows = service('numberShop')->onSaleTickets();
+        $seed = (string) session('ticket_shuffle');
+
+        if ($page <= 1 || $seed === '') {
+            $seed = bin2hex(random_bytes(8));
+            session()->set('ticket_shuffle', $seed);
+        }
+
+        usort($rows, static function (array $a, array $b) use ($seed): int {
+            return strcmp(hash('sha256', $seed . '-' . $a['id']), hash('sha256', $seed . '-' . $b['id']));
+        });
+
+        return $rows;
+    }
+
+    /**
      * @param mixed $ids
      *
      * @return list<array<string, mixed>>
@@ -378,7 +649,7 @@ class Numbers extends BaseController
                     }
                 }
 
-                return 'That receipt could not be saved. Try again.';
+                return t('receipt_save');
             }
 
             $out[] = ['name' => $name, 'mime' => $stored['mime']];
@@ -415,7 +686,7 @@ class Numbers extends BaseController
             : ticket_mask((string) $number['number']);
 
         return view($owned ? 'numbers/ticket' : 'numbers/taken', [
-            'title'       => $owned ? 'Ticket ' . $label : 'Number taken',
+            'title'       => $owned ? t('ticket_title', ['number' => $label]) : 'Number taken',
             'description' => $owned ? 'Status of ticket ' . $label . '.' : 'This number has already been taken.',
             'number'      => $number,
             'label'       => $label,
@@ -430,11 +701,11 @@ class Numbers extends BaseController
     private function storeReceipt(?UploadedFile $file)
     {
         if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            return 'Attach the transfer receipt.';
+            return t('attach_receipt');
         }
 
         if (! $file->isValid()) {
-            return 'That receipt could not be uploaded. Use a photo or PDF under 4 MB.';
+            return t('receipt_upload');
         }
 
         $rules = [
@@ -442,7 +713,7 @@ class Numbers extends BaseController
         ];
 
         if (! $this->validate($rules)) {
-            return 'Attach a JPG, PNG, WEBP, or PDF receipt under 4 MB.';
+            return t('receipt_type');
         }
 
         $mime = (string) $file->getMimeType();
@@ -454,7 +725,7 @@ class Numbers extends BaseController
         $allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
         if (! in_array($mime, $allowed, true)) {
-            return 'Attach a JPG, PNG, WEBP, or PDF receipt.';
+            return t('receipt_file');
         }
 
         $name = $file->getRandomName();

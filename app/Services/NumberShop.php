@@ -15,6 +15,12 @@ final class NumberShop
 
     public const SEARCH_DIGITS = 2;
 
+    public const RANGE_FROM = 0;
+
+    public const RANGE_TO = 99999;
+
+    public const RANGE_PATTERN = '*';
+
     /** @var list<string> */
     public const PRESETS = [
         '000', '111', '222', '333', '444', '555', '666', '777', '888', '999',
@@ -422,7 +428,7 @@ final class NumberShop
         $duplicate = $this->findOpen((int) $input['digits'], (string) $input['pattern']);
 
         if ($duplicate !== null) {
-            return 'Tickets with those digits are already on sale. Add more from that page.';
+            return 'Tickets in this range are already on sale. Add more from that page.';
         }
 
         $id = $this->change('patterns', function (array &$rows) use ($input): int {
@@ -431,6 +437,8 @@ final class NumberShop
                 'id'         => $id,
                 'digits'     => (int) $input['digits'],
                 'pattern'    => (string) $input['pattern'],
+                'range_from' => (int) ($input['range_from'] ?? self::RANGE_FROM),
+                'range_to'   => (int) ($input['range_to'] ?? self::RANGE_TO),
                 'prize'             => (int) $input['prize'],
                 'prize_place'       => (string) ($input['prize_place'] ?? ''),
                 'prize_description' => (string) ($input['prize_description'] ?? ''),
@@ -504,6 +512,11 @@ final class NumberShop
                 $row['telebirr'] = (string) ($input['telebirr'] ?? '');
                 $row['cbe']      = (string) ($input['cbe'] ?? '');
                 $row['status']   = (string) $input['status'];
+
+                if (isset($input['range_from'], $input['range_to'])) {
+                    $row['range_from'] = (int) $input['range_from'];
+                    $row['range_to']   = (int) $input['range_to'];
+                }
                 $found           = true;
             }
             unset($row);
@@ -525,7 +538,7 @@ final class NumberShop
             return 'Those tickets are not on the desk.';
         }
 
-        $count = max(1, min(40, $count));
+        $count = max(1, min(200, $count));
         $made  = null;
         $error = null;
 
@@ -536,7 +549,14 @@ final class NumberShop
                 $taken[self::formatNumber((string) $row['number'])] = true;
             }
 
-            $generated = $this->generate((int) $pattern['digits'], (string) $pattern['pattern'], $count, $taken);
+            $generated = (string) $pattern['pattern'] === self::RANGE_PATTERN
+                ? $this->generateRange(
+                    (int) ($pattern['range_from'] ?? self::RANGE_FROM),
+                    (int) ($pattern['range_to'] ?? self::RANGE_TO),
+                    $count,
+                    $taken
+                )
+                : $this->generate((int) $pattern['digits'], (string) $pattern['pattern'], $count, $taken);
 
             if (is_string($generated)) {
                 $error = $generated;
@@ -715,7 +735,9 @@ final class NumberShop
                 $pattern = $this->pattern((int) $rows[$index]['pattern_id']);
                 $rows[$index]['status']       = 'pending';
                 $rows[$index]['customer_id']  = (int) ($input['customer_id'] ?? 0) ?: null;
-                $rows[$index]['buyer_name']   = $input['buyer_name'];
+                $holders = is_array($input['holders'] ?? null) ? $input['holders'] : [];
+                $holder  = trim((string) ($holders[$id] ?? $holders[(string) $id] ?? ''));
+                $rows[$index]['buyer_name']   = $holder !== '' ? $holder : $input['buyer_name'];
                 $rows[$index]['buyer_phone']  = $input['buyer_phone'];
                 $rows[$index]['method']       = 'manual';
                 $rows[$index]['reference']    = null;
@@ -1274,6 +1296,11 @@ final class NumberShop
     /**
      * @return array<string, mixed>|null
      */
+    public function openRange(): ?array
+    {
+        return $this->findOpen(self::LENGTH, self::RANGE_PATTERN);
+    }
+
     private function findOpen(int $digits, string $pattern): ?array
     {
         foreach ($this->read('patterns') as $row) {
@@ -1384,6 +1411,39 @@ final class NumberShop
         }
 
         return $made;
+    }
+
+    /**
+     * @param array<string, true> $taken
+     *
+     * @return list<string>|string
+     */
+    private function generateRange(int $from, int $to, int $count, array $taken)
+    {
+        $from = max(self::RANGE_FROM, min(self::RANGE_TO, $from));
+        $to   = max(self::RANGE_FROM, min(self::RANGE_TO, $to));
+
+        if ($from > $to) {
+            return 'The ticket range is empty.';
+        }
+
+        $open = [];
+
+        for ($value = $from; $value <= $to; $value++) {
+            $number = self::formatNumber((string) $value);
+
+            if (! isset($taken[$number])) {
+                $open[] = $number;
+            }
+        }
+
+        if ($open === []) {
+            return 'No new tickets could be generated in that range.';
+        }
+
+        shuffle($open);
+
+        return array_slice($open, 0, min($count, count($open)));
     }
 
     /**
